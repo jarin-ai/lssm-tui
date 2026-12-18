@@ -1,10 +1,13 @@
+> [!WARNING]
+> **Vibe-coded project.** This repository was written mainly by AI agents and has not been thoroughly reviewed, tested or audited. It may contain bugs or security issues. Use it at your own risk. No warranty, no liability. See the [organisation disclaimer](https://github.com/jarin-ai) for details.
+
 # lssm-tui
 
 [![Release](https://img.shields.io/github/v/release/jarin-ai/lssm-tui?label=release)](https://github.com/jarin-ai/lssm-tui/releases/tag/v0.1.0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=white)
 ![Bash](https://img.shields.io/badge/bash-4.3%2B-4EAA25?logo=gnubash&logoColor=white)
 ![systemd](https://img.shields.io/badge/systemd-systemctl%20%7C%20journalctl-2F74C0)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monitoring, managing, and inspecting `systemd` services alongside custom user shell scripts on `systemd`-based Linux distributions.
 
