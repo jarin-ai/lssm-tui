@@ -159,10 +159,13 @@ data__remove_from_user_config() {
 }
 
 # Build STATE_VISIBLE_SERVICES: matching pinned services first, then unpinned system services.
+# The cursor stays on the same service when its row changes (pin, unpin, search, reload).
 # Inputs: none (reads STATE_SEARCH_QUERY, STATE_USER_SERVICES, STATE_SYSCTRL_SERVICES, STATE_SVC_DESC)
 # Outputs: updates STATE_VISIBLE_SERVICES, STATE_PINNED_COUNT, STATE_SELECTED_ROW
 # Returns: 0
 data__filter_services() {
+    local selected="${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]:-}"
+
     # shellcheck disable=SC2034
     STATE_VISIBLE_SERVICES=()
     STATE_PINNED_COUNT=0
@@ -190,6 +193,14 @@ data__filter_services() {
         fi
         # shellcheck disable=SC2034
         STATE_VISIBLE_SERVICES+=("$s")
+    done
+
+    local i=0
+    for i in "${!STATE_VISIBLE_SERVICES[@]}"; do
+        if [[ "${STATE_VISIBLE_SERVICES[i]}" == "$selected" ]]; then
+            STATE_SELECTED_ROW=$i
+            break
+        fi
     done
 
     local visible_count=${#STATE_VISIBLE_SERVICES[@]}

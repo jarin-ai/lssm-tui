@@ -98,6 +98,21 @@ check_ignored '\e[15~'     # F5
     check "unpin survives a reload" "gamma" "${STATE_USER_SERVICES[*]}"
 )
 
+# --- Cursor ---
+(
+    begin
+    # shellcheck disable=SC2034  # passed by name
+    redraw=0 quit=0
+    STATE_SELECTED_ROW=2
+    _sm__handle_nav_key a redraw quit
+    check "cursor follows a pinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+    _sm__handle_nav_key x redraw quit
+    check "cursor follows an unpinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+    STATE_SEARCH_QUERY="alpha"
+    data__filter_services
+    check "cursor stays inside a shorter list" "alpha" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+)
+
 # --- Scripts config ---
 (
     begin

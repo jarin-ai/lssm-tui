@@ -459,9 +459,6 @@ _sm__handle_nav_key() {
                 fi
             elif (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
                 data__remove_from_user_config "${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
-                if (( STATE_SELECTED_ROW >= ${#STATE_VISIBLE_SERVICES[@]} )) && (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
-                    STATE_SELECTED_ROW=$(( ${#STATE_VISIBLE_SERVICES[@]} - 1 ))
-                fi
                 data__filter_services
             fi
             ;;
