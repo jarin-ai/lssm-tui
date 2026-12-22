@@ -242,7 +242,10 @@ _scripts__run_inner() {
     printf '\n'
     if [[ -f "$script_path" ]]; then
         local rc=0
+        # Ctrl+C must stop only the script, not the whole app.
+        trap ':' INT
         bash "$script_path" || rc=$?
+        trap 'exit 130' INT
         printf '\n'
         if (( rc == 0 )); then
             ui__print_box_line "  Script finished (exit 0)." "$COLOR_SUCCESS"
