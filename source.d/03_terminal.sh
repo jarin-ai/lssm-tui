@@ -5,6 +5,7 @@
 
 _TERM_ORIG_STTY=""
 _TERM_ALT_SCREEN_ACTIVE=0
+_TERM_COOKED_ACTIVE=0
 _TERM_CLEANED_UP=0
 _TERM_ERR_FILE=""
 _TERM_ORIG_STDERR_FD=""
@@ -50,12 +51,12 @@ term__refresh_size() {
     state__set_term_lines "$rows"
 }
 
-# Return 0 if alternate screen buffer is active, 1 otherwise.
+# Return 0 if the main TUI is on screen, 1 before it starts or while a modal or script is shown.
 # Inputs: none
 # Outputs: none
-# Returns: 0 if active, 1 otherwise
-term__is_alt_screen_active() {
-    (( _TERM_ALT_SCREEN_ACTIVE == 1 ))
+# Returns: 0 if shown, 1 otherwise
+term__is_tui_shown() {
+    (( _TERM_ALT_SCREEN_ACTIVE == 1 && _TERM_COOKED_ACTIVE == 0 ))
 }
 
 # Capture terminal settings, buffer stderr, and enter alternate screen buffer.
@@ -111,7 +112,9 @@ term__with_cooked_terminal() {
     fi
 
     local exit_code=0
+    _TERM_COOKED_ACTIVE=1
     "$@" || exit_code=$?
+    _TERM_COOKED_ACTIVE=0
 
     if (( restore_stderr == 1 )) && [[ -n "$_TERM_ERR_FILE" ]]; then
         exec 2>>"$_TERM_ERR_FILE" || true

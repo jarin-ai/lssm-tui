@@ -70,11 +70,11 @@ input__read_key() {
 
 # SIGWINCH handler: refresh terminal dimensions and redraw active TUI frame.
 # Inputs: none
-# Outputs: redraws TUI if alternate screen is active
+# Outputs: redraws the TUI unless a modal or script is shown
 # Returns: 0
 input__handle_resize() {
     term__refresh_size
-    if term__is_alt_screen_active; then
+    if term__is_tui_shown; then
         printf '%s%s' "$TERM_CLEAR_SCREEN" "$TERM_CURSOR_HOME"
         draw__ui
     fi
