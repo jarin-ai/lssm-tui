@@ -46,7 +46,7 @@ check() {
 begin() {
     rm -rf "$TMP/.config" "$TMP/.local"
     mkdir -p "$TMP/.config/service_manager"
-    constants__init_paths "" "" ""
+    constants__init_paths "${1:-}" "${2:-}" ""
     data__load_services
     scripts__load
     data__refresh
@@ -96,6 +96,13 @@ check_ignored '\e[15~'     # F5
     data__remove_from_user_config beta
     data__load_services
     check "unpin survives a reload" "gamma" "${STATE_USER_SERVICES[*]}"
+)
+
+(
+    begin "$TMP/new/cfg/services.conf" "$TMP/new/log/audit.log"
+    data__add_to_user_config gamma
+    check "--config in a new folder is written" "gamma" "$(cat "$TMP/new/cfg/services.conf")"
+    check "--log in a new folder is written" "1" "$(wc -l < "$TMP/new/log/audit.log")"
 )
 
 # --- Cursor ---

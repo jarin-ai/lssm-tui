@@ -208,8 +208,9 @@ audit__log() {
         return 0
     fi
 
-    mkdir -p "$LOG_DIR" 2>/dev/null || return 0
-    local timestamp=""
+    local timestamp="" log_dir=""
+    util__dirname "$LOG_FILE" log_dir
+    mkdir -p "$log_dir" 2>/dev/null || return 0
     printf -v timestamp '%(%Y-%m-%d %H:%M:%S)T' -1
     printf '[%s] ACTION="%s" TARGET="%s" RESULT="%s" DETAILS="%s"\n' \
         "$timestamp" "$action" "$target" "$result" "$details" >> "$LOG_FILE" 2>/dev/null || true

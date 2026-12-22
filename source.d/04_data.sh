@@ -92,12 +92,13 @@ data__load_services() {
 }
 
 # Persist STATE_USER_SERVICES to CONFIG_FILE.
-# Inputs: none (reads CONFIG_DIR, CONFIG_FILE, STATE_USER_SERVICES)
+# Inputs: none (reads CONFIG_FILE, STATE_USER_SERVICES)
 # Outputs: writes CONFIG_FILE
 # Returns: 0
 _data__save_user_config() {
-    mkdir -p "$CONFIG_DIR" 2>/dev/null || true
-    local svc=""
+    local svc="" config_dir=""
+    util__dirname "$CONFIG_FILE" config_dir
+    mkdir -p "$config_dir" 2>/dev/null || true
     {
         for svc in "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
             printf '%s\n' "$svc"
