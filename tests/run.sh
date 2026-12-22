@@ -177,4 +177,20 @@ check_ignored '\e[15~'     # F5
     check "scripts survive a reload" "cleanup=/opt/cleanup.sh" "${STATE_SCRIPTS_NAMES[*]}=${STATE_SCRIPTS_PATHS[*]}"
 )
 
+# --- Drawing ---
+(
+    begin
+    for n in {01..30}; do
+        STATE_SCRIPTS_NAMES+=("job$n")
+        STATE_SCRIPTS_PATHS+=("/opt/$n.sh")
+    done
+    scripts__filter
+    STATE_SCRIPTS_ROW=29
+    _draw__scripts_list 9 > "$TMP/screen"
+    STATE_SEARCH_QUERY="job0"
+    scripts__filter
+    _draw__scripts_list 9 > "$TMP/screen"
+    check "all 9 matches are visible after a search from the end" "9" "$(grep -c '\[run\]' "$TMP/screen")"
+)
+
 printf 'All checks passed.\n'

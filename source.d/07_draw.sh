@@ -322,6 +322,14 @@ _draw__scripts_list() {
         STATE_SCRIPTS_SCROLL_OFFSET=$(( STATE_SCRIPTS_ROW - available_rows + 1 ))
     fi
 
+    local max_scroll=$(( total_visible - available_rows ))
+    if (( max_scroll < 0 )); then
+        max_scroll=0
+    fi
+    if (( STATE_SCRIPTS_SCROLL_OFFSET > max_scroll )); then
+        STATE_SCRIPTS_SCROLL_OFFSET=$max_scroll
+    fi
+
     local rendered=0
     local script_idx=$STATE_SCRIPTS_SCROLL_OFFSET
     local actual_idx=0 s_name="" s_path="" s_btn="[run]"
