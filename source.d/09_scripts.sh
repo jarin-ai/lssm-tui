@@ -106,6 +106,12 @@ scripts__add_to_config() {
     local name="$1"
     local path="$2"
 
+    # The file format is name=path, so these names would not load back.
+    if [[ "$name" == *=* || "$name" == \#* ]]; then
+        state__set_status "Status: Error: A script name must not contain '=' or start with '#'."
+        return 0
+    fi
+
     local i=0 found=0 total=${#STATE_SCRIPTS_NAMES[@]}
     for (( i=0; i < total; i++ )); do
         if [[ "${STATE_SCRIPTS_NAMES[i]}" == "$name" ]]; then

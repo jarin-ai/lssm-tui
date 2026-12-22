@@ -129,6 +129,13 @@ check_ignored '\e[15~'     # F5
     check "comments in scripts.conf are kept" $'# nightly\nbackup=/opt/backup.sh\ncleanup=/opt/cleanup.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
 )
 
+(
+    begin
+    scripts__add_to_config 'a=b' /opt/x.sh
+    scripts__add_to_config '#c' /opt/x.sh
+    check "script names that would not load back are refused" "0" "${#STATE_SCRIPTS_NAMES[@]}"
+)
+
 # --- Cursor ---
 (
     begin
