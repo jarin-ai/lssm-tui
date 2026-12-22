@@ -97,6 +97,24 @@ util__dirname() {
     fi
 }
 
+# Under sudo, give a root-owned file and its folders in the user's home back to the user.
+# Without this, a later run without sudo could not write them.
+# Inputs: $1=file path
+# Outputs: changes ownership of paths inside REAL_HOME only
+# Returns: 0
+util__give_to_user() {
+    local path="$1"
+    if (( EUID != 0 )) || [[ -z "${SUDO_UID:-}" || -z "${SUDO_GID:-}" || "$path" == */../* ]]; then
+        return 0
+    fi
+    while [[ "$path" == "$REAL_HOME"/* ]]; do
+        if [[ -O "$path" ]]; then
+            chown -h "${SUDO_UID}:${SUDO_GID}" "$path" 2>/dev/null || true
+        fi
+        path="${path%/*}"
+    done
+}
+
 # Compute clamped list height [5, 15] from terminal row count.
 # Inputs: $1=terminal lines, $2=nameref to output integer
 # Outputs: sets referenced variable to clamped row count

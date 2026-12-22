@@ -93,8 +93,8 @@ data__load_services() {
 
 # Persist STATE_USER_SERVICES to CONFIG_FILE.
 # Inputs: none (reads CONFIG_FILE, STATE_USER_SERVICES)
-# Outputs: writes CONFIG_FILE
-# Returns: 0
+# Outputs: writes CONFIG_FILE; if that fails, reloads the saved pins and sets an error status
+# Returns: 0 if saved, 1 otherwise
 _data__save_user_config() {
     local svc="" config_dir=""
     util__dirname "$CONFIG_FILE" config_dir
@@ -103,7 +103,12 @@ _data__save_user_config() {
         for svc in "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
             printf '%s\n' "$svc"
         done
-    } > "$CONFIG_FILE"
+    } 2>/dev/null > "$CONFIG_FILE" || {
+        _data__load_user_services
+        state__set_status "Status: Error: Cannot write ${CONFIG_FILE}"
+        return 1
+    }
+    util__give_to_user "$CONFIG_FILE"
 }
 
 # Return 0 if the given service is pinned, 1 otherwise.
@@ -128,7 +133,7 @@ data__add_to_user_config() {
     STATE_USER_SERVICES+=("$svc")
     _data__sort_user_services
     _DATA_PINNED_MAP["$svc"]=1
-    _data__save_user_config
+    _data__save_user_config || return 0
     audit__log "ADD_CONFIG" "$svc" "SUCCESS" "Pinned '${svc}'"
     state__set_status "Status: '${svc}' pinned to top."
 }
@@ -154,7 +159,7 @@ data__remove_from_user_config() {
 
     STATE_USER_SERVICES=("${new_list[@]+"${new_list[@]}"}")
     unset '_DATA_PINNED_MAP[$svc]'
-    _data__save_user_config
+    _data__save_user_config || return 0
     audit__log "REMOVE_CONFIG" "$svc" "SUCCESS" "Unpinned '${svc}'"
     state__set_status "Status: '${svc}' unpinned."
 }

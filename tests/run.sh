@@ -105,6 +105,18 @@ check_ignored '\e[15~'     # F5
     check "--log in a new folder is written" "1" "$(wc -l < "$TMP/new/log/audit.log")"
 )
 
+(
+    begin
+    # A folder in place of the file makes every write fail, even for root.
+    mkdir "$CONFIG_FILE" "$SCRIPTS_CONFIG_FILE"
+    data__add_to_user_config gamma
+    check "failed pin is reported" "Status: Error: Cannot write ${CONFIG_FILE}" "$STATE_CURRENT_STATUS"
+    check "failed pin is not kept" "0" "${#STATE_USER_SERVICES[@]}"
+    scripts__add_to_config backup /opt/backup.sh
+    check "failed script add is reported" "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}" "$STATE_CURRENT_STATUS"
+    check "failed script add is not kept" "0" "${#STATE_SCRIPTS_NAMES[@]}"
+)
+
 # --- Cursor ---
 (
     begin

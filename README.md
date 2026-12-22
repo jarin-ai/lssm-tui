@@ -177,7 +177,7 @@ Examples:
 
 ## Configuration & Audit Logs
 
-When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back to `USER`, `id -un`, and then `HOME`) so configuration and log files remain in the invoking user's home directory.
+When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back to `USER`, `id -un`, and then `HOME`) so configuration and log files remain in the invoking user's home directory. Files the app creates there under `sudo` are handed back to that user, so later runs without `sudo` can still write them.
 
 - **Pinned Services (`~/.config/service_manager/services.conf`):** One service unit name per line (blank lines and `#` comments are ignored; `.service` suffixes are stripped):
 

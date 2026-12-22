@@ -71,8 +71,8 @@ scripts__filter() {
 
 # Persist STATE_SCRIPTS_NAMES and STATE_SCRIPTS_PATHS to SCRIPTS_CONFIG_FILE.
 # Inputs: none
-# Outputs: writes SCRIPTS_CONFIG_FILE
-# Returns: 0
+# Outputs: writes SCRIPTS_CONFIG_FILE; if that fails, reloads the saved scripts and sets an error status
+# Returns: 0 if saved, 1 otherwise
 _scripts__save() {
     local config_dir=""
     util__dirname "$SCRIPTS_CONFIG_FILE" config_dir
@@ -83,7 +83,12 @@ _scripts__save() {
         for (( i=0; i < total; i++ )); do
             printf '%s=%s\n' "${STATE_SCRIPTS_NAMES[i]}" "${STATE_SCRIPTS_PATHS[i]}"
         done
-    } > "$SCRIPTS_CONFIG_FILE"
+    } 2>/dev/null > "$SCRIPTS_CONFIG_FILE" || {
+        scripts__load
+        state__set_status "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}"
+        return 1
+    }
+    util__give_to_user "$SCRIPTS_CONFIG_FILE"
 }
 
 # Add or update a user script entry in config.
@@ -108,7 +113,7 @@ scripts__add_to_config() {
         STATE_SCRIPTS_PATHS+=("$path")
     fi
 
-    _scripts__save
+    _scripts__save || return 0
     scripts__filter
 
     if (( found == 1 )); then
@@ -146,7 +151,7 @@ scripts__remove_from_config() {
 
     STATE_SCRIPTS_NAMES=("${new_names[@]+"${new_names[@]}"}")
     STATE_SCRIPTS_PATHS=("${new_paths[@]+"${new_paths[@]}"}")
-    _scripts__save
+    _scripts__save || return 0
     scripts__filter
 
     state__set_status "Status: Removed script '${target}' from config."
