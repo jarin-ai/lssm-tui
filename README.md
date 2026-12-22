@@ -170,7 +170,7 @@ Examples:
 | `d` / `D` | Toggle Information Area between service `Description` and `CPU %` / `Memory` / `PID` |
 | `j` / `J` | Open `journalctl` modal (last 30 lines, Services view) |
 | `i` / `I` | Open `systemctl status` modal (Services view) |
-| `r` / `R` | Refresh `systemd` cache and process metrics, or reload `scripts.conf` |
+| `r` / `R` | Reload the service list, `services.conf` and process metrics, or reload `scripts.conf` |
 | `c` / `C` | Delete config and log files after confirmation and reset to defaults |
 | `h` / `H` | Open scrollable keybinding cheat sheet |
 | `q` / `Q` | Exit `service_manager.sh` |

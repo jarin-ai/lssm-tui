@@ -129,6 +129,7 @@ data__is_pinned() {
 # Returns: 0
 data__add_to_user_config() {
     local svc="$1"
+    _data__load_user_services    # Keep edits made to the file since the last load
     if data__is_pinned "$svc"; then
         state__set_status "Status: '${svc}' is already pinned."
         return 0
@@ -148,6 +149,7 @@ data__add_to_user_config() {
 # Returns: 0
 data__remove_from_user_config() {
     local svc="$1"
+    _data__load_user_services    # Keep edits made to the file since the last load
     if ! data__is_pinned "$svc"; then
         state__set_status "Status: '${svc}' is not pinned."
         return 0

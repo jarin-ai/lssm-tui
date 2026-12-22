@@ -168,6 +168,19 @@ check_ignored '\e[15~'     # F5
     check "a service pinned by its alias shows its state" "active" "${STATE_SVC_ACTIVE[alpha-alias]}"
 )
 
+(
+    begin
+    # shellcheck disable=SC2034  # passed by name
+    redraw=0 quit=0
+    UNITS+=(epsilon)
+    printf 'delta\n' > "$CONFIG_FILE"
+    _sm__handle_nav_key r redraw quit
+    check "refresh finds new services and config edits" "delta alpha beta gamma epsilon" "${STATE_VISIBLE_SERVICES[*]}"
+    printf 'beta\n' >> "$CONFIG_FILE"
+    data__add_to_user_config gamma
+    check "pinning keeps edits made outside the app" "beta delta gamma" "${STATE_USER_SERVICES[*]}"
+)
+
 # --- Service actions ---
 (
     begin

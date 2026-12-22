@@ -291,6 +291,7 @@ _sm__handle_nav_key() {
                 scripts__load
                 state__set_status "Status: Scripts configuration refreshed."
             else
+                data__load_services
                 data__refresh
                 state__set_status "Status: Systemd cache and process metrics refreshed."
             fi
