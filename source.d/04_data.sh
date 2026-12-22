@@ -235,17 +235,18 @@ _data__commit_unit_block() {
         return 0
     fi
 
-    local _dcub_clean_id="${_dcub_id%.service}"
-    local _dcub_matched_svc="${_dcub_lookup[$_dcub_id]:-${_dcub_lookup[$_dcub_clean_id]:-}}"
-
-    if [[ -n "$_dcub_matched_svc" ]]; then
+    # Names lists the main name and all aliases. Any of them can be in our list.
+    local _dcub_name="" _dcub_matched_svc=""
+    for _dcub_name in ${_dcub_block[Names]:-$_dcub_id}; do
+        _dcub_matched_svc="${_dcub_lookup[${_dcub_name%.service}]:-}"
+        [[ -n "$_dcub_matched_svc" ]] || continue
         # shellcheck disable=SC2034
         STATE_SVC_ACTIVE["$_dcub_matched_svc"]="${_dcub_block[ActiveState]:-inactive}"
         # shellcheck disable=SC2034
         STATE_SVC_UNIT["$_dcub_matched_svc"]="${_dcub_block[UnitFileState]:-disabled}"
         STATE_SVC_DESC["$_dcub_matched_svc"]="${_dcub_block[Description]:-No description available}"
         STATE_SVC_PID["$_dcub_matched_svc"]="${_dcub_block[MainPID]:-0}"
-    fi
+    done
 
     _dcub_block=()
 }
@@ -265,7 +266,6 @@ data__refresh() {
         if [[ -z "${seen_refresh[$s]+set}" ]]; then
             seen_refresh["$s"]=1
             all_query+=("$s")
-            unit_lookup["$s"]="$s"
             # Passed by nameref to _data__commit_unit_block
             # shellcheck disable=SC2034
             unit_lookup["${s%.service}"]="$s"
@@ -300,7 +300,7 @@ data__refresh() {
                 block_props["$k"]="$v"
             fi
         done < <(systemctl show "${all_query[@]}" \
-            --property=Id,ActiveState,UnitFileState,Description,MainPID 2>/dev/null || true)
+            --property=Id,Names,ActiveState,UnitFileState,Description,MainPID 2>/dev/null || true)
         _data__commit_unit_block block_props unit_lookup
 
         local pid_list="" pid=""

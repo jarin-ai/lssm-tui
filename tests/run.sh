@@ -25,6 +25,10 @@ systemctl() {
             shift
             for arg in "$@"; do
                 [[ "$arg" == --* ]] && continue
+                if [[ "$arg" == alpha-alias ]]; then
+                    printf 'Names=alpha.service alpha-alias.service\n'
+                    arg="alpha"
+                fi
                 printf 'Id=%s.service\nDescription=about %s\nActiveState=active\nUnitFileState=enabled\nMainPID=0\n\n' "$arg" "$arg"
             done
             ;;
@@ -153,6 +157,15 @@ check_ignored '\e[15~'     # F5
     STATE_SEARCH_QUERY="alpha"
     data__filter_services
     check "cursor stays inside a shorter list" "alpha" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+)
+
+# --- Service data ---
+(
+    begin
+    printf 'alpha-alias\n' > "$CONFIG_FILE"
+    data__load_services
+    data__refresh
+    check "a service pinned by its alias shows its state" "active" "${STATE_SVC_ACTIVE[alpha-alias]}"
 )
 
 # --- Service actions ---
