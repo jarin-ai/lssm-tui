@@ -76,13 +76,18 @@ modals__show_status() {
     term__with_cooked_terminal _modals__view_status "$svc"
 }
 
+# Only the command output is captured here, not the whole cooked-terminal call:
+# inside $(...) stdout is no terminal, so the cooked settings would be skipped.
 _modals__do_systemctl_action() {
     local action="$1"
     local svc="$2"
+    local -n _mdsa_output="$3"
+
+    printf '%s%s  Running: systemctl %s %s\n\n' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN" "$action" "$svc"
     if (( EUID == 0 )); then
-        systemctl "$action" "$svc"
+        _mdsa_output=$(systemctl "$action" "$svc" 2>&1)
     else
-        sudo systemctl "$action" "$svc"
+        _mdsa_output=$(sudo systemctl "$action" "$svc" 2>&1)
     fi
 }
 
@@ -103,7 +108,7 @@ modals__execute_service_action() {
 
     local err_out=""
     local ret_code=0
-    err_out=$(term__with_cooked_terminal _modals__do_systemctl_action "$action" "$svc" 2>&1) || ret_code=$?
+    term__with_cooked_terminal _modals__do_systemctl_action "$action" "$svc" err_out || ret_code=$?
 
     if (( ret_code == 0 )); then
         local past_part="${action}ed"
