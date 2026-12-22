@@ -526,6 +526,12 @@ main() {
 
         input__read_key key || break
 
+        # The selected item is not visible, so do not act on it
+        if state__is_term_too_small; then
+            [[ "$key" == [qQ] ]] && should_quit=1
+            continue
+        fi
+
         if (( STATE_SEARCH_MODE == 1 )); then
             _sm__handle_search_key "$key" need_redraw
             continue

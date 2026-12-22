@@ -67,9 +67,7 @@ draw__get_hint_text() {
             _dght_out="Press [a] to add a new script. [p] jump to action bar."
             return 0
         fi
-        local _dght_idx="${STATE_VISIBLE_SCRIPTS[$STATE_SCRIPTS_ROW]}"
-        local _dght_scr="${STATE_SCRIPTS_NAMES[$_dght_idx]}"
-        _dght_out="Press [Enter] to run '${_dght_scr}'. [a] add script, [x] remove script. [p] bar."
+        _dght_out="[Enter] run. [a] add. [x] remove. [r] reload. [p] action bar."
         return 0
     fi
 
@@ -90,8 +88,8 @@ _draw__help() {
     local available_rows="$1"
 
     local p_hdr_key="" p_hdr_action=""
-    printf -v p_hdr_key    "%-16.16s" "KEYBINDING"
-    printf -v p_hdr_action "%-56.56s" "ACTION / DESCRIPTION"
+    printf -v p_hdr_key    "%-13.13s" "KEYBINDING"
+    printf -v p_hdr_action "%-59.59s" "ACTION / DESCRIPTION"
 
     local hdr_content="  ${p_hdr_key} ${p_hdr_action} "
     ui__print_box_line "$hdr_content" "$COLOR_SECONDARY$COLOR_BOLD"
@@ -230,7 +228,7 @@ _draw__services_list() {
         fi
 
         # ANSI Padding Rule: ALWAYS pad plain text with printf BEFORE applying colors
-        printf -v pad_svc "%-16.16s" "$svc"
+        util__pad pad_svc "$svc" 16
         printf -v pad_act "%-12.12s" "$a_state"
         printf -v pad_b1  "%-9.9s"   "$btn1_label"
         printf -v pad_b2  "%-11.11s" "$btn2_label"
@@ -352,8 +350,8 @@ _draw__scripts_list() {
         s_name="${STATE_SCRIPTS_NAMES[$actual_idx]}"
         s_path="${STATE_SCRIPTS_PATHS[$actual_idx]}"
 
-        printf -v pad_name "%-22.22s" "$s_name"
-        printf -v pad_path "%-40.40s" "$s_path"
+        util__pad pad_name "$s_name" 22
+        util__pad pad_path "$s_path" 40
         printf -v pad_btn  "%-9.9s"   "$s_btn"
 
         col_name="$COLOR_TEXT"
@@ -382,12 +380,22 @@ _draw__scripts_list() {
 # Outputs: formatted TUI frame on stdout
 # Returns: 0
 draw__ui() {
+    if state__is_term_too_small; then
+        printf '%s%sWindow too small: %sx%s, need %sx%s. [q] quit' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN" \
+            "$STATE_TERM_COLS" "$STATE_TERM_LINES" "$MIN_TERM_COLS" "$MIN_TERM_LINES"
+        return 0
+    fi
+
     # Move to Home without clearing to eliminate screen flicker
     printf '%s' "$TERM_CURSOR_HOME"
 
     # 1. Application Title Banner
     ui__print_box_top
     local title_str="Linux systemctl manager"
+    if [[ -n "$STATE_SEARCH_QUERY" ]] && (( STATE_SEARCH_MODE == 0 )); then
+        title_str+=" - filter: ${STATE_SEARCH_QUERY}"
+        title_str="${title_str:0:$INNER_WIDTH}"
+    fi
     local left_pad=$(( (INNER_WIDTH - ${#title_str}) / 2 ))
     local right_pad=$(( INNER_WIDTH - ${#title_str} - left_pad ))
     local p_title=""

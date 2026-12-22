@@ -8,6 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 unset SUDO_USER SUDO_UID SUDO_GID
+export LC_ALL=C.UTF-8
 
 UNITS=(alpha beta gamma delta)
 ACTION_ERROR=""     # When set, every service action fails with this text
@@ -249,6 +250,19 @@ check_ignored '\e[15~'     # F5
     STATE_INFO_MODE=1
     draw__ui > "$TMP/screen"
     check "full service name is visible (metrics)" "1" "$(grep -c 'systemd-networkd-wait-online | CPU' "$TMP/screen")"
+)
+
+(
+    begin
+    scripts__add_to_config 'záloha dat' '/home/u/zálohování.sh'
+    STATE_CURRENT_VIEW="scripts"
+    STATE_SEARCH_QUERY="záloha"
+    scripts__filter
+    draw__ui | sed $'s/\e\\[[0-9;]*[A-Za-z]//g' > "$TMP/screen"
+    check "every row has the same width, also with accents" "78" "$(while read -r line; do echo "${#line}"; done < "$TMP/screen" | sort -u)"
+    check "an active filter is shown" "1" "$(grep -c 'filter: záloha' "$TMP/screen")"
+    STATE_TERM_COLS=60
+    check "a small window gets a message" "1" "$(draw__ui | grep -c 'Window too small: 60x24, need 78x19')"
 )
 
 printf 'All checks passed.\n'

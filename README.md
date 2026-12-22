@@ -64,7 +64,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 ├────────────────────────────────────────────────────────────────────────────┤
 │  Script: backup | Path: /home/user/scripts/backup.sh                       │
 ├────────────────────────────────────────────────────────────────────────────┤
-│  Hint: Press [Enter] to run 'backup'. [a] add script, [x] remove script. [ │
+│  Hint: [Enter] run. [a] add. [x] remove. [r] reload. [p] action bar.       │
 ├────────────────────────────────────────────────────────────────────────────┤
 │  Status: Scripts view active.                                              │
 ╰────────────────────────────────────────────────────────────────────────────╯
@@ -78,7 +78,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 ├────────────────────────────────────────────────────────────────────────────┤
 │  Actions:  [services]  [scripts]  [search]  [clear]  [help]                │
 ├────────────────────────────────────────────────────────────────────────────┤
-│  KEYBINDING       ACTION / DESCRIPTION                                     │
+│  KEYBINDING    ACTION / DESCRIPTION                                        │
 │  [↑ / ↓]       Navigate rows or switch to system action bar                │
 │  [Home / End]  Jump to first / last item in the current list               │
 │  [← / →]       Navigate action buttons across highlighted row              │
@@ -100,7 +100,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 - `bash` 4.3+ (uses associative arrays, namerefs, lowercase expansion, and `printf` time formatting)
 - Standard utilities: `ps`, `stty`, `tput`, `getent`, `realpath`, `mktemp`, `id`
 - `sudo` privileges when executing `start`, `stop`, `restart`, `enable`, or `disable` as a non-root user
-- An interactive terminal (TTY on both stdin and stdout)
+- An interactive terminal (TTY on both stdin and stdout, at least 78 columns by 19 rows)
 
 ## How to Install
 

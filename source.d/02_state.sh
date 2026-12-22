@@ -66,6 +66,8 @@ STATE_CURRENT_STATUS="Status: Ready."
 # --- Terminal Dimensions ---
 # shellcheck disable=SC2034
 STATE_TERM_LINES=24
+# shellcheck disable=SC2034
+STATE_TERM_COLS=80
 
 # --- Shared Pure-Bash Utilities ---
 
@@ -95,6 +97,18 @@ util__dirname() {
     else
         _ud_out="."
     fi
+}
+
+# Pad or cut text to a fixed number of characters. printf %-Ns counts bytes, so it
+# misaligns text with accents.
+# shortcut: every character counts as one column, handle wide ones (CJK, emoji) if someone needs them
+# Inputs: $1=nameref to output string, $2=text, $3=width
+# Outputs: sets referenced variable
+# Returns: 0
+util__pad() {
+    local -n _up_out="$1"
+    local _up_text="${2:0:$3}"
+    printf -v _up_out '%s%*s' "$_up_text" "$(( $3 - ${#_up_text} ))" ""
 }
 
 # Under sudo, give a root-owned file and its folders in the user's home back to the user.
@@ -140,13 +154,21 @@ state__set_status() {
     STATE_CURRENT_STATUS="$1"
 }
 
-# Update cached terminal row count.
-# Inputs: $1=row count
-# Outputs: updates STATE_TERM_LINES
+# Update cached terminal size.
+# Inputs: $1=row count, $2=column count
+# Outputs: updates STATE_TERM_LINES and STATE_TERM_COLS
 # Returns: 0
-state__set_term_lines() {
-    # shellcheck disable=SC2034
+state__set_term_size() {
     STATE_TERM_LINES="$1"
+    STATE_TERM_COLS="$2"
+}
+
+# Return 0 if the frame does not fit into the terminal, 1 otherwise.
+# Inputs: none (reads STATE_TERM_LINES, STATE_TERM_COLS)
+# Outputs: none
+# Returns: 0 if too small, 1 otherwise
+state__is_term_too_small() {
+    (( STATE_TERM_LINES < MIN_TERM_LINES || STATE_TERM_COLS < MIN_TERM_COLS ))
 }
 
 # Return 0 if the active view's visible list is empty, 1 otherwise.

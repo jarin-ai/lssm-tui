@@ -59,6 +59,10 @@ readonly BOX_MR="┤"
 
 # Fixed Layout Dimensions
 readonly INNER_WIDTH=76
+# shellcheck disable=SC2034
+readonly MIN_TERM_COLS=$(( INNER_WIDTH + 2 ))
+# shellcheck disable=SC2034
+readonly MIN_TERM_LINES=19    # 13 fixed rows, at least 5 list rows, 1 row for the cursor
 _CONST_HBAR_PAD=""
 printf -v _CONST_HBAR_PAD '%*s' "$INNER_WIDTH" ""
 # shellcheck disable=SC2034

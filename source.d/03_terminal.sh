@@ -28,16 +28,16 @@ _term__cursor_show() {
     tput cnorm 2>/dev/null || printf '\033[?25h' || true
 }
 
-# Query terminal row count and update STATE_TERM_LINES.
+# Query terminal size and update STATE_TERM_LINES and STATE_TERM_COLS.
 # Inputs: none
-# Outputs: updates STATE_TERM_LINES via state__set_term_lines
+# Outputs: updates both via state__set_term_size
 # Returns: 0
 term__refresh_size() {
     local size_str=""
-    local rows=""
+    local rows="" cols=""
 
     if size_str=$(stty size 2>/dev/null); then
-        read -r rows _ <<< "$size_str" || true
+        read -r rows cols <<< "$size_str" || true
     fi
 
     if [[ ! "$rows" =~ ^[0-9]+$ ]] || (( rows <= 0 )); then
@@ -48,7 +48,15 @@ term__refresh_size() {
         rows=24
     fi
 
-    state__set_term_lines "$rows"
+    if [[ ! "$cols" =~ ^[0-9]+$ ]] || (( cols <= 0 )); then
+        cols=$(tput cols 2>/dev/null || true)
+    fi
+
+    if [[ ! "$cols" =~ ^[0-9]+$ ]] || (( cols <= 0 )); then
+        cols=80
+    fi
+
+    state__set_term_size "$rows" "$cols"
 }
 
 # Return 0 if the main TUI is on screen, 1 before it starts or while a modal or script is shown.
