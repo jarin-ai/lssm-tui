@@ -14,13 +14,13 @@ readonly DRAW_CHEAT_LINES=(
     "  [a / A]       Add script to config (scripts) / pin service (services)"
     "  [x / X]       Remove script (scripts) / unpin service (services)"
     "  [f / F]       Enter Search Mode (filter by name or description/path)"
-    "  [ESC]         Exit active search / clear filter / focus list"
+    "  [ESC]         Exit active search / clear filter / focus list / close help"
     "  [d / D]       Toggle Information Area (Description <-> CPU/Memory/PID)"
     "  [j / J]       Open journalctl log viewer modal (services view)"
     "  [i / I]       Open systemctl status inspection modal (services view)"
     "  [r / R]       Manually refresh status cache / reload scripts"
     "  [c / C]       Clear config and audit logs (prompts confirmation)"
-    "  [h / H]       Open keybinding cheat sheet view"
+    "  [h / H]       Open / close keybinding cheat sheet view"
     "  [q / Q]       Cleanly exit service manager"
 )
 
@@ -42,6 +42,11 @@ draw__get_hint_text() {
 
     if (( STATE_SEARCH_MODE == 1 )); then
         _dght_out="Type query. Press [Enter] to finish search, [ESC] to cancel filter."
+        return 0
+    fi
+
+    if (( STATE_HELP_MODE == 1 && STATE_SYS_BTN == 4 )); then
+        _dght_out="Press [ESC] or [h] to close help. [↑ / ↓] scroll."
         return 0
     fi
 

@@ -11,7 +11,7 @@ _modals__do_confirm() {
     ui__print_box_line "  CONFIRMATION REQUIRED" "$COLOR_WARN$COLOR_BOLD"
     ui__print_box_divider
     ui__print_box_line "  ${prompt_msg}" "$COLOR_TEXT$COLOR_BOLD"
-    ui__print_box_line "  Press 'y' or 'Y' to confirm, or any other key to cancel." "$COLOR_MUTED"
+    ui__print_box_line "  Type 'y' and press [Enter] to confirm, or just press [Enter] to cancel." "$COLOR_MUTED"
     ui__print_box_bottom
 
     printf '\n%s%s%s ' "$COLOR_WARN" "  Confirmation [y/N]: " "$COLOR_RESET"
@@ -126,12 +126,17 @@ modals__execute_service_action() {
     data__refresh
 }
 
-# Prompt user and delete config/log files, then re-initialize default data.
+# Prompt user and delete config/log files, then reload the lists.
 # Inputs: none
 # Outputs: removes CONFIG_FILE, SCRIPTS_CONFIG_FILE, and LOG_FILE (unless --no-log), refreshes state
 # Returns: 0
 modals__clear_config_logs() {
-    if ! modals__confirm_prompt "Delete config and log files? [y/N]"; then
+    local what="Config and log files"
+    if (( _CLI_NO_LOG == 1 )); then
+        what="Config files"
+    fi
+
+    if ! modals__confirm_prompt "Delete ${what,}? [y/N]"; then
         state__set_status "Status: Clear cancelled by user."
         return 0
     fi
@@ -146,6 +151,6 @@ modals__clear_config_logs() {
     data__load_services
     scripts__load
     data__refresh
-    state__set_status "Status: Config and log files deleted. Defaults re-initialized."
-    audit__log "CLEAR" "CONFIG_AND_LOGS" "SUCCESS" "Deleted config and logs, reset to defaults"
+    state__set_status "Status: ${what} deleted."
+    audit__log "CLEAR" "CONFIG_AND_LOGS" "SUCCESS" "Deleted config and logs"
 }

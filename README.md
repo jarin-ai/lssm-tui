@@ -31,8 +31,8 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 │  Actions:  [services]  [scripts]  [search]  [clear]  [help]                │
 ├────────────────────────────────────────────────────────────────────────────┤
 │  SERVICE          STATE        ACTION 1  RESTART     STARTUP     ACTION 2  │
-│  nginx            active       [stop]    [restart]   enabled     [disable] │
 │  docker           active       [stop]    [restart]   enabled     [disable] │
+│  nginx            active       [stop]    [restart]   enabled     [disable] │
 │            ── pinned ──────────────────────────── systemctl ──             │
 │  cron             active       [stop]    [restart]   enabled     [disable] │
 │  postgresql       inactive     [start]   [restart]   disabled    [enable]  │
@@ -88,7 +88,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 ├────────────────────────────────────────────────────────────────────────────┤
 │  Information: Keybinding Cheat Sheet (Lines 1-6 of 18)                     │
 ├────────────────────────────────────────────────────────────────────────────┤
-│  Hint: Press [Enter] to view keybinding cheat sheet (or press 'h').        │
+│  Hint: Press [ESC] or [h] to close help. [↑ / ↓] scroll.                   │
 ├────────────────────────────────────────────────────────────────────────────┤
 │  Status: Ready.                                                            │
 ╰────────────────────────────────────────────────────────────────────────────╯
@@ -137,7 +137,7 @@ Run directly from an interactive terminal:
 | Option | Description |
 | --- | --- |
 | `--help`, `-h` | Display help text and exit |
-| `--no-log`, `--nn-log` | Disable audit logging |
+| `--no-log` | Disable audit logging; the log file is neither written nor deleted |
 | `--config <path>` | Override services config path (default: `~/.config/service_manager/services.conf`) |
 | `--log <path>` | Override audit log path (default: `~/.local/share/service_manager/service_manager.log`) |
 | `--scripts <path>` | Override scripts config file or directory path (default: `<config_dir>/scripts.conf`) |
@@ -166,13 +166,13 @@ Examples:
 | `a` / `A` | Pin selected service (Services view) or open prompt to add/update a script (Scripts view) |
 | `x` / `X` | Unpin selected service (Services view) or remove selected script from config (Scripts view) |
 | `f` / `F` | Enter Search Mode (`Backspace` edits, `Enter`/`Tab` applies and focuses results, `Esc` clears) |
-| `Esc` | Exit search mode, clear active search query, or return focus to the list |
+| `Esc` | Exit search mode, clear active search query, return focus to the list, or close the cheat sheet |
 | `d` / `D` | Toggle Information Area between service `Description` and `CPU %` / `Memory` / `PID` |
 | `j` / `J` | Open `journalctl` modal (last 30 lines, Services view) |
 | `i` / `I` | Open `systemctl status` modal (Services view) |
 | `r` / `R` | Reload the service list, `services.conf` and process metrics, or reload `scripts.conf` |
-| `c` / `C` | Delete config and log files after confirmation and reset to defaults |
-| `h` / `H` | Open scrollable keybinding cheat sheet |
+| `c` / `C` | Delete config and log files after confirmation |
+| `h` / `H` | Open or close the scrollable keybinding cheat sheet |
 | `q` / `Q` | Exit `service_manager.sh` |
 
 ## Configuration & Audit Logs

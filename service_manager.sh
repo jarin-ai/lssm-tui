@@ -117,6 +117,12 @@ _sm__handle_help_key() {
         q|Q)
             _hhk_quit=1
             ;;
+        ESC|h|H)
+            STATE_HELP_MODE=0
+            STATE_FOCUS_AREA="services"
+            _sm__clear_screen
+            _hhk_redraw=1
+            ;;
         UP)
             if (( STATE_HELP_SCROLL_OFFSET > 0 )); then
                 STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET - 1 ))

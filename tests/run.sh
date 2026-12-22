@@ -207,6 +207,24 @@ check_ignored '\e[15~'     # F5
     check "scripts survive a reload" "cleanup=/opt/cleanup.sh" "${STATE_SCRIPTS_NAMES[*]}=${STATE_SCRIPTS_PATHS[*]}"
 )
 
+# --- Help and texts ---
+(
+    begin
+    # shellcheck disable=SC2034  # passed by name
+    redraw=0 quit=0
+    for key in ESC h; do
+        _sm__handle_nav_key h redraw quit > /dev/null
+        _sm__handle_help_key "$key" redraw quit > /dev/null
+        check "$key closes help" "0" "$STATE_HELP_MODE"
+    done
+    _CLI_NO_LOG=1
+    mkdir -p "${LOG_FILE%/*}"
+    touch "$LOG_FILE"
+    modals__clear_config_logs <<< y > /dev/null
+    check "clear with --no-log does not claim to delete the log" "Status: Config files deleted." "$STATE_CURRENT_STATUS"
+    check "clear with --no-log keeps the log" "yes" "$([[ -f "$LOG_FILE" ]] && echo yes)"
+)
+
 # --- Drawing ---
 (
     begin

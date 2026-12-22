@@ -22,18 +22,18 @@ cli__show_help() {
 Usage: service_manager.sh [OPTIONS]
 
 Interactive Terminal User Interface (TUI) to monitor, manage, inspect, and log
-systemd services and manage, and run user scripts on modern Linux.
+systemd services, and to manage and run user scripts on modern Linux.
 
 Options:
-  --help                  Display this help documentation and exit immediately.
-  --no-log                Disable audit logging. Suppress all write operations to
-  --nn-log                ~/.local/share/service_manager/service_manager.log.
+  --help, -h              Display this help documentation and exit immediately.
+  --no-log                Disable audit logging. The log file is neither written
+                          nor deleted.
   --config <path>         Override default config file path
                           (default: ~/.config/service_manager/services.conf).
   --log <path>            Override default audit log file path
                           (default: ~/.local/share/service_manager/service_manager.log).
-  --scripts <path>        Override default scripts config file path
-                          (default: ~/.config/service_manager/scripts.conf).
+  --scripts <path>        Override default scripts config file or folder path
+                          (default: scripts.conf in the folder of --config).
 
 Keybindings & Controls:
   [Up / Down]     Navigate rows or switch to top System Action Bar
@@ -46,13 +46,13 @@ Keybindings & Controls:
   [a / A]         Add: add script to config (scripts) / pin service (services)
   [x / X]         Remove: remove script (scripts) / unpin service (services)
   [f / F]         Enter Search Mode (filters items by name and path/description)
-  [ESC]           Exit active search mode, clear filter, or focus list
+  [ESC]           Exit active search mode, clear filter, or focus list / close help
   [d / D]         Toggle Information Area view (Description <-> CPU/Memory/PID)
   [j / J]         Open journalctl log viewer modal (services view)
   [i / I]         Open systemctl status inspection modal (services view)
   [r / R]         Manually refresh status cache / reload scripts
-  [c / C]         Clear config and audit logs (prompts confirmation, resets defaults)
-  [h / H]         Toggle keybinding cheat sheet view
+  [c / C]         Clear config and audit logs (prompts confirmation)
+  [h / H]         Open / close keybinding cheat sheet view
   [q / Q]         Cleanly exit service manager
 
 Service & Script Lists:
@@ -104,7 +104,7 @@ cli__parse() {
                 cli__show_help
                 return 2
                 ;;
-            --no-log|--nn-log)
+            --no-log|--nn-log)    # --nn-log: old typo, still accepted because v0.1.0 documented it
                 _CLI_NO_LOG=1
                 shift
                 ;;
