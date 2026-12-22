@@ -206,4 +206,14 @@ check_ignored '\e[15~'     # F5
     check "all 9 matches are visible after a search from the end" "9" "$(grep -c '\[run\]' "$TMP/screen")"
 )
 
+(
+    UNITS=(systemd-networkd-wait-online)
+    begin
+    draw__ui > "$TMP/screen"
+    check "full service name is visible (description)" "1" "$(grep -c 'systemd-networkd-wait-online: about' "$TMP/screen")"
+    STATE_INFO_MODE=1
+    draw__ui > "$TMP/screen"
+    check "full service name is visible (metrics)" "1" "$(grep -c 'systemd-networkd-wait-online | CPU' "$TMP/screen")"
+)
+
 printf 'All checks passed.\n'

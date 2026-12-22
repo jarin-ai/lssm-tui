@@ -490,9 +490,10 @@ draw__ui() {
         fi
     else
         if (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
+            # The list cuts names to 16 characters, so this line shows the full name.
             local cur_svc="${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
             if (( STATE_INFO_MODE == 0 )); then
-                info_text="  Description: ${STATE_SVC_DESC[$cur_svc]:-No description available}"
+                info_text="  ${cur_svc}: ${STATE_SVC_DESC[$cur_svc]:-No description available}"
             else
                 local cpu_val="${STATE_CPU_USAGE[$cur_svc]:-0.0}"
                 local mem_val="${STATE_MEM_USAGE[$cur_svc]:-0.0}"
@@ -500,7 +501,7 @@ draw__ui() {
                 if [[ "$pid_val" == "0" ]]; then
                     pid_val="None"
                 fi
-                info_text="  Resource Usage: CPU: ${cpu_val}% | Memory: ${mem_val} MB | PID: ${pid_val}"
+                info_text="  ${cur_svc} | CPU: ${cpu_val}% | Mem: ${mem_val} MB | PID: ${pid_val}"
             fi
         else
             info_text="  Information: No service selected"
