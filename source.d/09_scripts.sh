@@ -4,6 +4,8 @@
 # Scripts are stored as name=path in SCRIPTS_CONFIG_FILE.
 # ==============================================================================
 
+_SCRIPTS_CONFIG_COMMENTS=()
+
 # Load script entries from SCRIPTS_CONFIG_FILE and apply current search filter.
 # Inputs: none (reads SCRIPTS_CONFIG_FILE)
 # Outputs: populates STATE_SCRIPTS_NAMES, STATE_SCRIPTS_PATHS, STATE_VISIBLE_SCRIPTS
@@ -11,6 +13,7 @@
 scripts__load() {
     STATE_SCRIPTS_NAMES=()
     STATE_SCRIPTS_PATHS=()
+    _SCRIPTS_CONFIG_COMMENTS=()
 
     if [[ ! -f "$SCRIPTS_CONFIG_FILE" ]]; then
         scripts__filter
@@ -20,6 +23,7 @@ scripts__load() {
     local line="" name="" path=""
     while IFS= read -r line || [[ -n "$line" ]]; do
         util__trim line
+        [[ "$line" == \#* ]] && _SCRIPTS_CONFIG_COMMENTS+=("$line")
         [[ -z "$line" || "$line" == \#* ]] && continue
 
         if [[ "$line" == *"="* ]]; then
@@ -69,7 +73,7 @@ scripts__filter() {
     fi
 }
 
-# Persist STATE_SCRIPTS_NAMES and STATE_SCRIPTS_PATHS to SCRIPTS_CONFIG_FILE.
+# Persist STATE_SCRIPTS_NAMES and STATE_SCRIPTS_PATHS to SCRIPTS_CONFIG_FILE, with the comments of the loaded file on top.
 # Inputs: none
 # Outputs: writes SCRIPTS_CONFIG_FILE; if that fails, reloads the saved scripts and sets an error status
 # Returns: 0 if saved, 1 otherwise
@@ -78,8 +82,11 @@ _scripts__save() {
     util__dirname "$SCRIPTS_CONFIG_FILE" config_dir
     mkdir -p "$config_dir" 2>/dev/null || true
 
-    local i=0 total=${#STATE_SCRIPTS_NAMES[@]}
+    local comment="" i=0 total=${#STATE_SCRIPTS_NAMES[@]}
     {
+        for comment in "${_SCRIPTS_CONFIG_COMMENTS[@]+"${_SCRIPTS_CONFIG_COMMENTS[@]}"}"; do
+            printf '%s\n' "$comment"
+        done
         for (( i=0; i < total; i++ )); do
             printf '%s=%s\n' "${STATE_SCRIPTS_NAMES[i]}" "${STATE_SCRIPTS_PATHS[i]}"
         done

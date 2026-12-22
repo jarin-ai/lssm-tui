@@ -4,6 +4,7 @@
 # ==============================================================================
 
 declare -A _DATA_PINNED_MAP=()
+_DATA_CONFIG_COMMENTS=()
 
 # Populate STATE_SYSCTRL_SERVICES from systemctl list-unit-files.
 # Inputs: none
@@ -59,11 +60,12 @@ _data__sort_user_services() {
 
 # Populate STATE_USER_SERVICES from CONFIG_FILE in sorted alphabetic order.
 # Inputs: none (reads CONFIG_FILE)
-# Outputs: populates STATE_USER_SERVICES and _DATA_PINNED_MAP
+# Outputs: populates STATE_USER_SERVICES, _DATA_PINNED_MAP and _DATA_CONFIG_COMMENTS
 # Returns: 0
 _data__load_user_services() {
     STATE_USER_SERVICES=()
     _DATA_PINNED_MAP=()
+    _DATA_CONFIG_COMMENTS=()
     if [[ ! -f "$CONFIG_FILE" ]]; then
         return 0
     fi
@@ -71,6 +73,7 @@ _data__load_user_services() {
     local line="" svc=""
     while IFS= read -r line || [[ -n "$line" ]]; do
         util__trim line
+        [[ "$line" == \#* ]] && _DATA_CONFIG_COMMENTS+=("$line")
         [[ -z "$line" || "$line" == \#* ]] && continue
         svc="${line%.service}"
         if [[ -z "${_DATA_PINNED_MAP[$svc]+set}" ]]; then
@@ -91,7 +94,7 @@ data__load_services() {
     _data__load_user_services
 }
 
-# Persist STATE_USER_SERVICES to CONFIG_FILE.
+# Persist STATE_USER_SERVICES to CONFIG_FILE, with the comments of the loaded file on top.
 # Inputs: none (reads CONFIG_FILE, STATE_USER_SERVICES)
 # Outputs: writes CONFIG_FILE; if that fails, reloads the saved pins and sets an error status
 # Returns: 0 if saved, 1 otherwise
@@ -100,7 +103,8 @@ _data__save_user_config() {
     util__dirname "$CONFIG_FILE" config_dir
     mkdir -p "$config_dir" 2>/dev/null || true
     {
-        for svc in "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
+        for svc in "${_DATA_CONFIG_COMMENTS[@]+"${_DATA_CONFIG_COMMENTS[@]}"}" \
+                   "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
             printf '%s\n' "$svc"
         done
     } 2>/dev/null > "$CONFIG_FILE" || {

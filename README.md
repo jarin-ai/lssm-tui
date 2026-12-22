@@ -194,6 +194,8 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
   cleanup=/home/user/scripts/cleanup.sh
   ```
 
+  When the app saves either file, it keeps your comments but moves them to the top. Blank lines are removed.
+
 - **Audit Log (`~/.local/share/service_manager/service_manager.log`):** Records `start`/`stop`/`restart`/`enable`/`disable` actions, service pinning changes, script config updates, script executions, and config resets:
 
   ```text

@@ -117,6 +117,18 @@ check_ignored '\e[15~'     # F5
     check "failed script add is not kept" "0" "${#STATE_SCRIPTS_NAMES[@]}"
 )
 
+(
+    begin
+    printf '# web\nnginx\n\n  # databases\nmysql\n' > "$CONFIG_FILE"
+    printf '# nightly\nbackup=/opt/backup.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    data__load_services
+    scripts__load
+    data__add_to_user_config gamma
+    scripts__add_to_config cleanup /opt/cleanup.sh
+    check "comments in services.conf are kept" $'# web\n# databases\ngamma\nmysql\nnginx' "$(cat "$CONFIG_FILE")"
+    check "comments in scripts.conf are kept" $'# nightly\nbackup=/opt/backup.sh\ncleanup=/opt/cleanup.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+)
+
 # --- Cursor ---
 (
     begin
