@@ -11,6 +11,7 @@ unset SUDO_USER SUDO_UID SUDO_GID
 export LC_ALL=C.UTF-8
 
 UNITS=(alpha beta gamma delta)
+MEMORY="[not set]"  # MemoryCurrent of every service
 ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
@@ -30,7 +31,7 @@ systemctl() {
                     printf 'Names=alpha.service alpha-alias.service\n'
                     arg="alpha"
                 fi
-                printf 'Id=%s.service\nDescription=about %s\nActiveState=active\nUnitFileState=enabled\nMainPID=0\n\n' "$arg" "$arg"
+                printf 'Id=%s.service\nDescription=about %s\nActiveState=active\nUnitFileState=enabled\nMainPID=%s\nMemoryCurrent=%s\n\n' "$arg" "$arg" "$$" "$MEMORY"
             done
             ;;
         *)
@@ -187,6 +188,14 @@ check "end of input is reported" "end" "$eof"
     printf 'beta\n' >> "$CONFIG_FILE"
     data__add_to_user_config gamma
     check "pinning keeps edits made outside the app" "beta delta gamma" "${STATE_USER_SERVICES[*]}"
+)
+
+(
+    begin
+    check "memory falls back to the main process" "yes" "$([[ "${STATE_MEM_USAGE[alpha]}" != "0.0" ]] && echo yes)"
+    MEMORY=1310720000
+    data__refresh
+    check "memory is that of the whole service" "1250.0" "${STATE_MEM_USAGE[alpha]}"
 )
 
 # --- Service actions ---

@@ -223,9 +223,18 @@ data__filter_services() {
     fi
 }
 
+# Format KiB as MB with one decimal place.
+# Inputs: $1=nameref to output string, $2=size in KiB
+# Outputs: sets referenced variable
+# Returns: 0
+_data__kb_to_mb() {
+    local -n _dktm_out="$1"
+    printf -v _dktm_out '%d.%d' "$(( $2 / 1024 ))" "$(( ($2 * 10 / 1024) % 10 ))"
+}
+
 # Commit one parsed systemctl show property block into service metadata maps.
 # Inputs: $1=nameref to block associative array, $2=nameref to unit->service lookup map
-# Outputs: updates STATE_SVC_ACTIVE, STATE_SVC_UNIT, STATE_SVC_DESC, STATE_SVC_PID; clears block map
+# Outputs: updates STATE_SVC_ACTIVE, STATE_SVC_UNIT, STATE_SVC_DESC, STATE_SVC_PID, STATE_MEM_USAGE; clears block map
 # Returns: 0
 _data__commit_unit_block() {
     local -n _dcub_block="$1"
@@ -235,6 +244,13 @@ _data__commit_unit_block() {
     if [[ -z "$_dcub_id" ]]; then
         _dcub_block=()
         return 0
+    fi
+
+    # MemoryCurrent covers all processes of the service. It is "[not set]" when the
+    # service is stopped or systemd does not count its memory.
+    local _dcub_mem="0.0"
+    if [[ "${_dcub_block[MemoryCurrent]:-}" =~ ^[0-9]{1,15}$ ]]; then
+        _data__kb_to_mb _dcub_mem "$(( _dcub_block[MemoryCurrent] / 1024 ))"
     fi
 
     # Names lists the main name and all aliases. Any of them can be in our list.
@@ -248,6 +264,7 @@ _data__commit_unit_block() {
         STATE_SVC_UNIT["$_dcub_matched_svc"]="${_dcub_block[UnitFileState]:-disabled}"
         STATE_SVC_DESC["$_dcub_matched_svc"]="${_dcub_block[Description]:-No description available}"
         STATE_SVC_PID["$_dcub_matched_svc"]="${_dcub_block[MainPID]:-0}"
+        STATE_MEM_USAGE["$_dcub_matched_svc"]="$_dcub_mem"
     done
 
     _dcub_block=()
@@ -302,7 +319,7 @@ data__refresh() {
                 block_props["$k"]="$v"
             fi
         done < <(systemctl show "${all_query[@]}" \
-            --property=Id,Names,ActiveState,UnitFileState,Description,MainPID 2>/dev/null || true)
+            --property=Id,Names,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent 2>/dev/null || true)
         _data__commit_unit_block block_props unit_lookup
 
         local pid_list="" pid=""
@@ -321,7 +338,7 @@ data__refresh() {
 
         if [[ -n "$pid_list" ]]; then
             local ps_line="" r_pid="" r_cpu="" r_rss=""
-            local mem_mb="" whole=0 frac=0
+            local mem_mb=""
             local -a matched_svcs=()
 
             while IFS= read -r ps_line || [[ -n "$ps_line" ]]; do
@@ -331,9 +348,7 @@ data__refresh() {
 
                 mem_mb="0.0"
                 if [[ "${r_rss:-}" =~ ^[0-9]+$ ]] && (( r_rss > 0 )); then
-                    whole=$(( r_rss / 1024 ))
-                    frac=$(( (r_rss * 10 / 1024) % 10 ))
-                    mem_mb="${whole}.${frac}"
+                    _data__kb_to_mb mem_mb "$r_rss"
                 fi
 
                 if [[ -n "${pid_to_svcs[$r_pid]+set}" ]]; then
@@ -341,8 +356,10 @@ data__refresh() {
                     for s in "${matched_svcs[@]}"; do
                         # shellcheck disable=SC2034
                         STATE_CPU_USAGE["$s"]="$r_cpu"
-                        # shellcheck disable=SC2034
-                        STATE_MEM_USAGE["$s"]="$mem_mb"
+                        # Main process only: used when systemd gave no number
+                        if [[ "${STATE_MEM_USAGE[$s]}" == "0.0" ]]; then
+                            STATE_MEM_USAGE["$s"]="$mem_mb"
+                        fi
                     done
                 fi
             done < <(ps -o pid=,%cpu=,rss= -p "$pid_list" 2>/dev/null || true)

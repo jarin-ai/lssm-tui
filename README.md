@@ -15,7 +15,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 
 - **Systemd Service Management:** Lists `enabled` and `disabled` non-template `.service` units together with user-pinned services. Supports `start`/`stop`, `restart`, and `enable`/`disable` actions via `systemctl` (or `sudo systemctl` when not running as root), with `[y/N]` confirmation prompts for `stop` and `disable`.
 - **Pinned Services:** Pin frequently used services to the top of the list in `services.conf` (sorted alphabetically and separated visually from the remaining system units).
-- **Live Resource Metrics & Inspection:** See the full name of the selected service in the info bar and toggle it between descriptions (`systemctl show`) and live process metrics (`CPU %`, `Memory (MB)`, and `MainPID` via `ps`), or open full modals for `systemctl status` and the last 30 `journalctl` log lines.
+- **Resource Metrics & Inspection:** See the full name of the selected service in the info bar and toggle it between descriptions (`systemctl show`) and resource metrics (`CPU %`, `Memory (MB)`, and `MainPID`), or open full modals for `systemctl status` and the last 30 `journalctl` log lines.
 - **User Scripts Runner:** Register, search, and execute `.sh` scripts with `bash` from `scripts.conf`, with real-time terminal output and exit-code reporting.
 - **Live Search & Audit Logging:** Case-insensitive filtering across service names/descriptions or script names/paths, plus timestamped audit logging for service actions, config edits, and script runs.
 - **Flicker-Free Alternate Screen TUI:** Renders inside the terminal alternate screen buffer, adapts to terminal resizes (`SIGWINCH`), buffers stderr across TUI exit, and cleanly restores cooked terminal settings during prompts, `sudo` authentication, modals, and script execution.
@@ -174,6 +174,12 @@ Examples:
 | `c` / `C` | Delete config and log files after confirmation |
 | `h` / `H` | Open or close the scrollable keybinding cheat sheet |
 | `q` / `Q` | Exit `service_manager.sh` |
+
+### What the metrics mean
+
+- **Memory** is the memory of the whole service with all its processes (`MemoryCurrent`, the number `systemctl status` shows; it includes file cache). If `systemd` does not count it, the app shows the resident memory of the main process.
+- **CPU** comes from `ps`. It is the average of the main process since it started, not the current load, and it does not include worker processes.
+- The numbers are read at startup, after a service action, when you switch to the Services view and when you press `r`. They do not update on their own.
 
 ## Configuration & Audit Logs
 
