@@ -10,7 +10,14 @@
 input__read_key() {
     local -n _irk_out="$1"
     local _irk_k=""
-    IFS= read -rsn1 _irk_k || return 1
+    # Bash runs a WINCH trap only after read returns, so wake up regularly.
+    # read returns more than 128 on a timeout, and 1 at end of input.
+    local _irk_rc=1
+    while (( _irk_rc != 0 )); do
+        _irk_rc=0
+        IFS= read -rsn1 -t 0.5 _irk_k || _irk_rc=$?
+        (( _irk_rc == 0 || _irk_rc > 128 )) || return 1
+    done
 
     if [[ "$_irk_k" == $'\x1b' ]]; then
         local _irk_seq=""

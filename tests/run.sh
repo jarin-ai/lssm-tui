@@ -98,6 +98,9 @@ check_ignored '\e[3~'      # Delete
 check_ignored '\e[6~'      # PageDown
 check_ignored '\e[15~'     # F5
 
+if input__read_key key < /dev/null; then eof="key"; else eof="end"; fi
+check "end of input is reported" "end" "$eof"
+
 # --- Services config ---
 (
     begin
