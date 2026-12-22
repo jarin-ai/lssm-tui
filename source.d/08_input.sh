@@ -20,29 +20,21 @@ input__read_key() {
             return 0
         fi
         if [[ "$_irk_seq" == "[" ]]; then
-            local _irk_code=""
-            IFS= read -rsn1 -t 0.05 _irk_code || true
+            # Read up to the final byte, so the rest of an unknown sequence
+            # (e.g. Ctrl+Up = ESC[1;5A) is not taken as typed letters.
+            local _irk_code="" _irk_ch=""
+            while IFS= read -rsn1 -t 0.05 _irk_ch; do
+                _irk_code+="$_irk_ch"
+                [[ "$_irk_ch" == [[:alpha:]~@^] ]] && break
+            done
             case "$_irk_code" in
                 A) _irk_out="UP" ;;
                 B) _irk_out="DOWN" ;;
                 C) _irk_out="RIGHT" ;;
                 D) _irk_out="LEFT" ;;
-                H) _irk_out="HOME" ;;
-                F) _irk_out="END" ;;
-                Z) _irk_out="IGNORE" ;;
-                1|4|7|8)
-                    local _irk_tilde=""
-                    IFS= read -rsn1 -t 0.05 _irk_tilde || true
-                    if [[ "$_irk_tilde" == "~" ]]; then
-                        case "$_irk_code" in
-                            1|7) _irk_out="HOME" ;;
-                            4|8) _irk_out="END" ;;
-                        esac
-                    else
-                        _irk_out="IGNORE"
-                    fi
-                    ;;
-                *) _irk_out="ESC" ;;
+                H|1~|7~) _irk_out="HOME" ;;
+                F|4~|8~) _irk_out="END" ;;
+                *) _irk_out="IGNORE" ;;
             esac
             return 0
         elif [[ "$_irk_seq" == "O" ]]; then

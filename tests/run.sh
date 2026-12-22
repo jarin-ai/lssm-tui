@@ -58,6 +58,16 @@ check_key() {
     check "key $1" "$2" "$key"
 }
 
+# An unknown key must be ignored as a whole and leave nothing behind.
+check_ignored() {
+    local key="" rest=""
+    {
+        input__read_key key
+        IFS= read -r -t 0.05 rest || true
+    } < <(printf '%b' "$1")
+    check "key $1 is ignored" "IGNORE:" "$key:$rest"
+}
+
 # --- Keys ---
 check_key '\e[A' UP
 check_key '\e[B' DOWN
@@ -68,6 +78,12 @@ check_key '\e' ESC
 check_key '\n' ENTER
 check_key '\x7f' BACKSPACE
 check_key 'q' q
+check_ignored '\e[1;5A'    # Ctrl+Up
+check_ignored '\e[1;5C'    # Ctrl+Right
+check_ignored '\e[1;2Q'    # Shift+F2
+check_ignored '\e[3~'      # Delete
+check_ignored '\e[6~'      # PageDown
+check_ignored '\e[15~'     # F5
 
 # --- Services config ---
 (
