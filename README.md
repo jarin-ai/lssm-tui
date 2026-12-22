@@ -206,18 +206,22 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
 .
 ├── LICENSE                     # MIT License
 ├── service_manager.sh          # Entry point and main TUI event loop
-└── source.d/
-    ├── 00_cli.sh               # CLI flag parsing and --help output
-    ├── 01_constants.sh         # ANSI colors, box-drawing constants, default paths
-    ├── 02_state.sh             # Global state variables and pure-Bash utilities
-    ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup trap, audit_log
-    ├── 04_data.sh              # Systemd loading, config persistence, filtering, metrics refresh
-    ├── 05_ui_helpers.sh        # UTF-8 box frame rendering helpers
-    ├── 06_modals.sh            # Confirmation, journalctl/status modals, systemctl execution
-    ├── 07_draw.sh              # Main UI layout, lists, cheat sheet, info/hint/status bars
-    ├── 08_input.sh             # Raw key reader and SIGWINCH resize handler
-    └── 09_scripts.sh           # User script config management and execution
+├── source.d/
+│   ├── 00_cli.sh               # CLI flag parsing and --help output
+│   ├── 01_constants.sh         # ANSI colors, box-drawing constants, default paths
+│   ├── 02_state.sh             # Global state variables and pure-Bash utilities
+│   ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup trap, audit_log
+│   ├── 04_data.sh              # Systemd loading, config persistence, filtering, metrics refresh
+│   ├── 05_ui_helpers.sh        # UTF-8 box frame rendering helpers
+│   ├── 06_modals.sh            # Confirmation, journalctl/status modals, systemctl execution
+│   ├── 07_draw.sh              # Main UI layout, lists, cheat sheet, info/hint/status bars
+│   ├── 08_input.sh             # Raw key reader and SIGWINCH resize handler
+│   └── 09_scripts.sh           # User script config management and execution
+└── tests/
+    └── run.sh                  # Self-check, no terminal or systemd needed
 ```
+
+Run `./tests/run.sh` after changing the code. It fakes `systemctl` and uses a temporary home folder, so it touches no real services or config files.
 
 ## License
 

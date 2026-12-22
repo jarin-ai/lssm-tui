@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Self-check for everything that works without a terminal. Run: ./tests/run.sh
+# systemctl, sudo and getent are faked and the home folder is temporary,
+# so no real service or config file is touched. Stops at the first failure.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+unset SUDO_USER SUDO_UID SUDO_GID
+
+UNITS=(alpha beta gamma delta)
+
+getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
+sudo() { "$@"; }
+# shellcheck disable=SC2032  # sudo is faked too, so it can call this function
+systemctl() {
+    local arg=""
+    case "$1" in
+        list-unit-files)
+            printf '%s.service enabled enabled\n' "${UNITS[@]}"
+            ;;
+        show)
+            shift
+            for arg in "$@"; do
+                [[ "$arg" == --* ]] && continue
+                printf 'Id=%s.service\nDescription=about %s\nActiveState=active\nUnitFileState=enabled\nMainPID=0\n\n' "$arg" "$arg"
+            done
+            ;;
+    esac
+}
+
+# --help loads every function without starting the TUI
+# shellcheck source=service_manager.sh
+source ./service_manager.sh --help > /dev/null
+
+check() {
+    if [[ "$2" != "$3" ]]; then
+        printf 'FAIL %s\n  expected: %q\n  got:      %q\n' "$1" "$2" "$3" >&2
+        exit 1
+    fi
+    printf 'ok   %s\n' "$1"
+}
+
+# Each test runs in a subshell, because the path constants are readonly.
+begin() {
+    rm -rf "$TMP/.config" "$TMP/.local"
+    mkdir -p "$TMP/.config/service_manager"
+    constants__init_paths "" "" ""
+    data__load_services
+    scripts__load
+    data__refresh
+}
+
+check_key() {
+    local key=""
+    input__read_key key < <(printf '%b' "$1")
+    check "key $1" "$2" "$key"
+}
+
+# --- Keys ---
+check_key '\e[A' UP
+check_key '\e[B' DOWN
+check_key '\eOC' RIGHT
+check_key '\e[H' HOME
+check_key '\e[4~' END
+check_key '\e' ESC
+check_key '\n' ENTER
+check_key '\x7f' BACKSPACE
+check_key 'q' q
+
+# --- Services config ---
+(
+    begin
+    data__add_to_user_config gamma
+    data__add_to_user_config beta
+    data__load_services
+    data__filter_services
+    check "pins survive a reload, sorted, on top" "beta gamma alpha delta" "${STATE_VISIBLE_SERVICES[*]}"
+    data__remove_from_user_config beta
+    data__load_services
+    check "unpin survives a reload" "gamma" "${STATE_USER_SERVICES[*]}"
+)
+
+# --- Scripts config ---
+(
+    begin
+    scripts__add_to_config backup /opt/backup.sh
+    scripts__add_to_config cleanup /opt/cleanup.sh
+    scripts__remove_from_config backup
+    scripts__load
+    check "scripts survive a reload" "cleanup=/opt/cleanup.sh" "${STATE_SCRIPTS_NAMES[*]}=${STATE_SCRIPTS_PATHS[*]}"
+)
+
+printf 'All checks passed.\n'
