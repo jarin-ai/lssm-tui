@@ -104,7 +104,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 
 ## How to Install
 
-`service_manager.sh` sources its modules from the `source.d/` directory next to it, so keep `service_manager.sh` and `source.d/` together in the same directory.
+`service_manager.sh` sources its modules from the `source.d/` directory next to it, so keep `service_manager.sh` and `source.d/` together in the same directory. To start it from anywhere, link to it instead of copying it, for example `ln -s "$PWD/service_manager.sh" ~/.local/bin/lssm`.
 
 ### Option 1: Clone the repository
 

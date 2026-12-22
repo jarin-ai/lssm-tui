@@ -9,16 +9,9 @@ set -euo pipefail
 # ==============================================================================
 # SOURCE MODULAR LIBRARIES
 # ==============================================================================
-_SM_ENTRY="${BASH_SOURCE[0]}"
-if [[ "$_SM_ENTRY" == */* ]]; then
-    _SM_DIR="${_SM_ENTRY%/*}"
-    [[ -z "$_SM_DIR" ]] && _SM_DIR="/"
-    SCRIPT_DIR="$(cd "$_SM_DIR" && pwd)"
-    unset _SM_DIR
-else
-    SCRIPT_DIR="$PWD"
-fi
-unset _SM_ENTRY
+# realpath: the app may be started through a symlink, e.g. from ~/bin
+SCRIPT_DIR="$(realpath "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="${SCRIPT_DIR%/*}"
 
 source "${SCRIPT_DIR}/source.d/00_cli.sh"
 source "${SCRIPT_DIR}/source.d/01_constants.sh"

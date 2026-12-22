@@ -76,6 +76,10 @@ check_ignored() {
     check "key $1 is ignored" "IGNORE:" "$key:$rest"
 }
 
+# --- Start ---
+ln -s "$PWD/service_manager.sh" "$TMP/lssm"
+check "starts through a symlink" "Usage: service_manager.sh [OPTIONS]" "$("$TMP/lssm" --help 2>&1 | head -n 1)"
+
 # --- Keys ---
 check_key '\e[A' UP
 check_key '\e[B' DOWN
