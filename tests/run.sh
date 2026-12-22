@@ -10,6 +10,7 @@ trap 'rm -rf "$TMP"' EXIT
 unset SUDO_USER SUDO_UID SUDO_GID
 
 UNITS=(alpha beta gamma delta)
+ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
 sudo() { "$@"; }
@@ -26,6 +27,9 @@ systemctl() {
                 [[ "$arg" == --* ]] && continue
                 printf 'Id=%s.service\nDescription=about %s\nActiveState=active\nUnitFileState=enabled\nMainPID=0\n\n' "$arg" "$arg"
             done
+            ;;
+        *)
+            [[ -z "$ACTION_ERROR" ]] || { printf '%s\nmore details\n' "$ACTION_ERROR" >&2; return 1; }
             ;;
     esac
 }
@@ -149,6 +153,18 @@ check_ignored '\e[15~'     # F5
     STATE_SEARCH_QUERY="alpha"
     data__filter_services
     check "cursor stays inside a shorter list" "alpha" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+)
+
+# --- Service actions ---
+(
+    begin
+    modals__execute_service_action alpha enable > /dev/null
+    check "past tense of enable" "Status: Success: 'alpha' enabled." "$STATE_CURRENT_STATUS"
+    modals__execute_service_action alpha restart > /dev/null
+    check "past tense of restart" "Status: Success: 'alpha' restarted." "$STATE_CURRENT_STATUS"
+    ACTION_ERROR="Unit alpha.service is masked."
+    modals__execute_service_action alpha start > /dev/null
+    check "failed action shows the reason" "Status: Error: Unit alpha.service is masked." "$STATE_CURRENT_STATUS"
 )
 
 # --- Scripts config ---

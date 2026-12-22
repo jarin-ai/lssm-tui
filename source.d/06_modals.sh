@@ -111,15 +111,15 @@ modals__execute_service_action() {
     term__with_cooked_terminal _modals__do_systemctl_action "$action" "$svc" err_out || ret_code=$?
 
     if (( ret_code == 0 )); then
-        local past_part="${action}ed"
+        local past_part="${action%e}ed"
         if [[ "$action" == "stop" ]]; then
             past_part="stopped"
         fi
         state__set_status "Status: Success: '${svc}' ${past_part}."
         audit__log "$action" "$svc" "SUCCESS" "Executed ${action} on ${svc}"
     else
-        state__set_status "Status: Error: Failed to ${action} '${svc}'"
         local first_err="${err_out%%$'\n'*}"
+        state__set_status "Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}"
         audit__log "$action" "$svc" "FAILURE" "${first_err:-exit code $ret_code}"
     fi
 
