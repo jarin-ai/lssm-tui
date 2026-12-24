@@ -12,6 +12,7 @@ export LC_ALL=C.UTF-8
 
 UNITS=(alpha beta gamma delta)
 MEMORY="[not set]"  # MemoryCurrent of every service
+ACTIVE=active       # ActiveState of every service
 ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
@@ -31,7 +32,7 @@ systemctl() {
                     printf 'Names=alpha.service alpha-alias.service\n'
                     arg="alpha"
                 fi
-                printf 'Id=%s.service\nDescription=about %s\nActiveState=active\nUnitFileState=enabled\nMainPID=%s\nMemoryCurrent=%s\n\n' "$arg" "$arg" "$$" "$MEMORY"
+                printf 'Id=%s.service\nDescription=about %s\nActiveState=%s\nUnitFileState=enabled\nMainPID=%s\nMemoryCurrent=%s\n\n' "$arg" "$arg" "$ACTIVE" "$$" "$MEMORY"
             done
             ;;
         *)
@@ -208,6 +209,15 @@ check "end of input is reported" "end" "$eof"
     ACTION_ERROR="Unit alpha.service is masked."
     modals__execute_service_action alpha start > /dev/null
     check "failed action shows the reason" "Status: Error: Unit alpha.service is masked." "$STATE_CURRENT_STATUS"
+)
+
+(
+    # A crashed service that waits for its automatic restart is "activating".
+    ACTIVE=activating
+    begin
+    check "a restarting service offers stop" "4" "$(draw__ui | grep -c '\[stop\]')"
+    _sm__execute_enter_action <<< y > /dev/null
+    check "a restarting service can be stopped" "Status: Success: 'alpha' stopped." "$STATE_CURRENT_STATUS"
 )
 
 # --- Scripts config ---

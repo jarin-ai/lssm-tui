@@ -123,6 +123,15 @@ data__is_pinned() {
     [[ -n "${_DATA_PINNED_MAP[$1]+set}" ]]
 }
 
+# Return 0 if the given service can be stopped, 1 otherwise. A crashed service that waits
+# for its automatic restart is "activating".
+# Inputs: $1=service name
+# Outputs: none
+# Returns: 0 if it can be stopped, 1 otherwise
+data__is_running() {
+    [[ "${STATE_SVC_ACTIVE[$1]:-unknown}" =~ ^(active|activating|reloading)$ ]]
+}
+
 # Pin a service to the top of the services list and save config.
 # Inputs: $1=service name
 # Outputs: updates STATE_USER_SERVICES, _DATA_PINNED_MAP, CONFIG_FILE, status, audit log

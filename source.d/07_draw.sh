@@ -219,7 +219,7 @@ _draw__services_list() {
         u_state="${STATE_SVC_UNIT[$svc]:-unknown}"
 
         btn1_label="[start]"
-        if [[ "$a_state" == "active" ]]; then
+        if data__is_running "$svc"; then
             btn1_label="[stop]"
         fi
         btn3_label="[enable]"

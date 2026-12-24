@@ -236,12 +236,11 @@ _sm__execute_enter_action() {
 
     if (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
         local svc="${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
-        local a_state="${STATE_SVC_ACTIVE[$svc]:-unknown}"
         local u_state="${STATE_SVC_UNIT[$svc]:-unknown}"
 
         case "$STATE_SELECTED_BTN" in
             0)
-                if [[ "$a_state" == "active" ]]; then
+                if data__is_running "$svc"; then
                     modals__execute_service_action "$svc" "stop"
                 else
                     modals__execute_service_action "$svc" "start"
