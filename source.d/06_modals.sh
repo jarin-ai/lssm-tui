@@ -5,7 +5,6 @@
 
 _modals__do_confirm() {
     local prompt_msg="$1"
-    printf '%s%s' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN"
 
     ui__print_box_top
     ui__print_box_line "  CONFIRMATION REQUIRED" "$COLOR_WARN$COLOR_BOLD"
@@ -29,16 +28,14 @@ modals__confirm_prompt() {
     term__with_cooked_terminal _modals__do_confirm "$prompt_msg"
 }
 
-_modals__view_logs() {
-    local svc="$1"
-    printf '%s%s' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN"
-
+# Show the output of a command and wait for [Enter].
+# Inputs: $1=title, $2...=command and its arguments
+_modals__do_view() {
     ui__print_box_top
-    ui__print_box_line "  Journalctl Audit Logs: ${svc} (Last 30 lines)" "$COLOR_TITLE$COLOR_BOLD"
+    ui__print_box_line "  $1" "$COLOR_TITLE$COLOR_BOLD"
     ui__print_box_divider
 
-    journalctl -u "$svc" -n 30 --no-pager 2>&1 || \
-        printf '%s  Failed to retrieve journal logs for %s%s\n' "$COLOR_ERROR" "$svc" "$COLOR_RESET"
+    "${@:2}" 2>&1 || true
 
     printf '\n'
     ui__wait_modal_footer "  Press [Enter] to return to service manager..."
@@ -49,22 +46,8 @@ _modals__view_logs() {
 # Outputs: log viewer modal on stdout
 # Returns: 0
 modals__show_logs() {
-    local svc="$1"
-    term__with_cooked_terminal _modals__view_logs "$svc"
-}
-
-_modals__view_status() {
-    local svc="$1"
-    printf '%s%s' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN"
-
-    ui__print_box_top
-    ui__print_box_line "  Systemctl Status Inspection: ${svc}" "$COLOR_TITLE$COLOR_BOLD"
-    ui__print_box_divider
-
-    systemctl status "$svc" --no-pager 2>&1 || true
-
-    printf '\n'
-    ui__wait_modal_footer "  Press [Enter] to return to service manager..."
+    term__with_cooked_terminal _modals__do_view "Journalctl Audit Logs: $1 (Last 30 lines)" \
+        journalctl -u "$1" -n 30 --no-pager
 }
 
 # Display systemctl status output for a service in a modal.
@@ -72,8 +55,8 @@ _modals__view_status() {
 # Outputs: status viewer modal on stdout
 # Returns: 0
 modals__show_status() {
-    local svc="$1"
-    term__with_cooked_terminal _modals__view_status "$svc"
+    term__with_cooked_terminal _modals__do_view "Systemctl Status Inspection: $1" \
+        systemctl status "$1" --no-pager
 }
 
 # Only the command output is captured here, not the whole cooked-terminal call:
@@ -83,7 +66,7 @@ _modals__do_systemctl_action() {
     local svc="$2"
     local -n _mdsa_output="$3"
 
-    printf '%s%s  Running: systemctl %s %s\n\n' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN" "$action" "$svc"
+    printf '  Running: systemctl %s %s\n\n' "$action" "$svc"
     if (( EUID == 0 )); then
         _mdsa_output=$(systemctl "$action" "$svc" 2>&1)
     else

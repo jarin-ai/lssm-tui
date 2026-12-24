@@ -98,7 +98,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 
 - Linux with `systemd` (`systemctl`, `journalctl`)
 - `bash` 4.3+ (uses associative arrays, namerefs, lowercase expansion, and `printf` time formatting)
-- Standard utilities: `ps`, `stty`, `tput`, `getent`, `realpath`, `mktemp`, `id`
+- Standard utilities: `ps`, `stty`, `tput`, `getent`, `realpath`, `mktemp`, `id`, `sort`
 - `sudo` privileges when executing `start`, `stop`, `restart`, `enable`, or `disable` as a non-root user
 - An interactive terminal (TTY on both stdin and stdout, at least 78 columns by 19 rows)
 
@@ -218,7 +218,7 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
 │   ├── 00_cli.sh               # CLI flag parsing and --help output
 │   ├── 01_constants.sh         # ANSI colors, box-drawing constants, default paths
 │   ├── 02_state.sh             # Global state variables and pure-Bash utilities
-│   ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup trap, audit_log
+│   ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup, audit log
 │   ├── 04_data.sh              # Systemd loading, config persistence, filtering, metrics refresh
 │   ├── 05_ui_helpers.sh        # UTF-8 box frame rendering helpers
 │   ├── 06_modals.sh            # Confirmation, journalctl/status modals, systemctl execution

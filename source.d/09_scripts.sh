@@ -181,7 +181,6 @@ _scripts__prompt_add_modal() {
     _spam_name=""
     _spam_path=""
 
-    printf '%s%s' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN"
     ui__print_box_top
     ui__print_box_line "  ADD USER SCRIPT" "$COLOR_TITLE$COLOR_BOLD"
     ui__print_box_divider
@@ -236,7 +235,6 @@ _scripts__run_inner() {
     local script_name="$1"
     local script_path="$2"
 
-    printf '%s%s' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN"
     ui__print_box_top
     ui__print_box_line "  Running: ${script_name}" "$COLOR_TITLE$COLOR_BOLD"
     ui__print_box_line "  Path: ${script_path}" "$COLOR_MUTED"
@@ -265,7 +263,7 @@ _scripts__run_inner() {
         audit__log "SCRIPT_RUN" "$script_name" "FAILURE" "file not found"
     fi
 
-    ui__wait_modal_footer "  Press [Enter] to return..."
+    ui__wait_modal_footer
 }
 
 # Execute a registered user script inside a cooked terminal modal.

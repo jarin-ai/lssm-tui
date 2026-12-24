@@ -29,8 +29,7 @@ source "${SCRIPT_DIR}/source.d/09_scripts.sh"
 # ==============================================================================
 
 _sm__install_traps() {
-    term__register_cleanup term__cleanup
-    trap 'term__run_cleanups' EXIT
+    trap 'term__cleanup $? || true' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
     trap 'exit 129' HUP
@@ -38,8 +37,14 @@ _sm__install_traps() {
     trap '_INPUT_RESIZED=1' WINCH
 }
 
-_sm__clear_screen() {
-    printf '%s%s' "$TERM_CLEAR_SCREEN" "$TERM_CURSOR_HOME"
+# Move the focus to the action bar, on the button of the current view.
+_sm__focus_action_bar() {
+    STATE_FOCUS_AREA="system"
+    if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
+        STATE_SYS_BTN=1
+    else
+        STATE_SYS_BTN=0
+    fi
 }
 
 _sm__apply_search_filters() {
@@ -65,14 +70,12 @@ _sm__open_help_view() {
     STATE_HELP_SCROLL_OFFSET=0
     STATE_SYS_BTN=4
     STATE_FOCUS_AREA="system"
-    _sm__clear_screen
 }
 
 _sm__handle_search_key() {
-    local _hsk_key="$1"
-    local -n _hsk_redraw="$2"
+    local key="$1"
 
-    case "$_hsk_key" in
+    case "$key" in
         ENTER|TAB)
             STATE_SEARCH_MODE=0
             if state__is_current_list_empty; then
@@ -80,129 +83,52 @@ _sm__handle_search_key() {
             else
                 STATE_FOCUS_AREA="services"
             fi
-            _hsk_redraw=1
             ;;
         ESC)
             STATE_SEARCH_MODE=0
             STATE_SEARCH_QUERY=""
             _sm__apply_search_filters
-            _hsk_redraw=1
             ;;
         BACKSPACE)
-            if [[ -n "$STATE_SEARCH_QUERY" ]]; then
-                STATE_SEARCH_QUERY="${STATE_SEARCH_QUERY%?}"
-                _sm__apply_search_filters
-                _hsk_redraw=1
-            else
-                _hsk_redraw=0
-            fi
+            STATE_SEARCH_QUERY="${STATE_SEARCH_QUERY%?}"
+            _sm__apply_search_filters
             ;;
-        *)
-            if (( ${#_hsk_key} == 1 )); then
-                STATE_SEARCH_QUERY+="$_hsk_key"
-                _sm__apply_search_filters
-                _hsk_redraw=1
-            else
-                _hsk_redraw=0
-            fi
+        ?)
+            STATE_SEARCH_QUERY+="$key"
+            _sm__apply_search_filters
             ;;
     esac
 }
 
+# The focus is always on the action bar while help is shown. [search] (2) is skipped there.
 _sm__handle_help_key() {
-    local _hhk_key="$1"
-    local -n _hhk_redraw="$2"
-    local -n _hhk_quit="$3"
-
-    case "$_hhk_key" in
+    case "$1" in
         q|Q)
-            _hhk_quit=1
+            exit 0
             ;;
         ESC|h|H)
             STATE_HELP_MODE=0
             STATE_FOCUS_AREA="services"
-            _sm__clear_screen
-            _hhk_redraw=1
             ;;
-        UP)
-            if (( STATE_HELP_SCROLL_OFFSET > 0 )); then
-                STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET - 1 ))
-                _hhk_redraw=1
-            else
-                _hhk_redraw=0
-            fi
+        UP)    # _draw__help keeps the offset inside the list
+            STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET - 1 ))
             ;;
         DOWN)
-            local _hhk_avail=0 _hhk_total=0
-            util__clamp_list_rows "$STATE_TERM_LINES" _hhk_avail
-            draw__get_cheat_count _hhk_total
-            local _hhk_max=$(( _hhk_total - _hhk_avail ))
-            if (( _hhk_max < 0 )); then
-                _hhk_max=0
-            fi
-            if (( STATE_HELP_SCROLL_OFFSET < _hhk_max )); then
-                STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET + 1 ))
-                _hhk_redraw=1
-            else
-                _hhk_redraw=0
-            fi
+            STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET + 1 ))
             ;;
         LEFT)
-            case "$STATE_SYS_BTN" in
-                4) STATE_SYS_BTN=3; _hhk_redraw=1 ;;
-                3) STATE_SYS_BTN=1; _hhk_redraw=1 ;;
-                2) STATE_SYS_BTN=1; _hhk_redraw=1 ;;
-                1) STATE_SYS_BTN=0; _hhk_redraw=1 ;;
-                0) _hhk_redraw=0 ;;
-                *) STATE_SYS_BTN=0; _hhk_redraw=1 ;;
-            esac
+            if (( STATE_SYS_BTN > 0 )); then
+                STATE_SYS_BTN=$(( STATE_SYS_BTN == 3 ? 1 : STATE_SYS_BTN - 1 ))
+            fi
             ;;
         RIGHT)
-            case "$STATE_SYS_BTN" in
-                0) STATE_SYS_BTN=1; _hhk_redraw=1 ;;
-                1) STATE_SYS_BTN=3; _hhk_redraw=1 ;;
-                2) STATE_SYS_BTN=3; _hhk_redraw=1 ;;
-                3) STATE_SYS_BTN=4; _hhk_redraw=1 ;;
-                4) _hhk_redraw=0 ;;
-                *) STATE_SYS_BTN=4; _hhk_redraw=1 ;;
-            esac
+            if (( STATE_SYS_BTN < 4 )); then
+                STATE_SYS_BTN=$(( STATE_SYS_BTN == 1 ? 3 : STATE_SYS_BTN + 1 ))
+            fi
             ;;
         ENTER)
-            case "$STATE_SYS_BTN" in
-                0)
-                    STATE_HELP_MODE=0
-                    STATE_FOCUS_AREA="system"
-                    _sm__switch_view "services"
-                    _sm__clear_screen
-                    _hhk_redraw=1
-                    ;;
-                1)
-                    STATE_HELP_MODE=0
-                    STATE_FOCUS_AREA="system"
-                    _sm__switch_view "scripts"
-                    _sm__clear_screen
-                    _hhk_redraw=1
-                    ;;
-                3)
-                    STATE_HELP_MODE=0
-                    STATE_FOCUS_AREA="system"
-                    modals__clear_config_logs
-                    _sm__clear_screen
-                    _hhk_redraw=1
-                    ;;
-                4)
-                    STATE_HELP_SCROLL_OFFSET=0
-                    STATE_FOCUS_AREA="system"
-                    _sm__clear_screen
-                    _hhk_redraw=1
-                    ;;
-                *)
-                    _hhk_redraw=0
-                    ;;
-            esac
-            ;;
-        *)
-            _hhk_redraw=0
+            STATE_HELP_MODE=0
+            _sm__execute_enter_action
             ;;
     esac
 }
@@ -215,14 +141,9 @@ _sm__execute_enter_action() {
             2) STATE_SEARCH_MODE=1 ;;
             3)
                 modals__clear_config_logs
-                _sm__clear_screen
                 ;;
             4) _sm__open_help_view ;;
         esac
-        return 0
-    fi
-
-    if [[ "$STATE_FOCUS_AREA" != "services" ]]; then
         return 0
     fi
 
@@ -230,7 +151,6 @@ _sm__execute_enter_action() {
         if (( ${#STATE_VISIBLE_SCRIPTS[@]} > 0 )); then
             local s_idx="${STATE_VISIBLE_SCRIPTS[$STATE_SCRIPTS_ROW]}"
             scripts__run "${STATE_SCRIPTS_NAMES[$s_idx]}" "${STATE_SCRIPTS_PATHS[$s_idx]}"
-            _sm__clear_screen
         fi
         return 0
     fi
@@ -246,11 +166,9 @@ _sm__execute_enter_action() {
                 else
                     modals__execute_service_action "$svc" "start"
                 fi
-                _sm__clear_screen
                 ;;
             1)
                 modals__execute_service_action "$svc" "restart"
-                _sm__clear_screen
                 ;;
             2)
                 if [[ "$u_state" == "enabled" ]]; then
@@ -258,29 +176,31 @@ _sm__execute_enter_action() {
                 else
                     modals__execute_service_action "$svc" "enable"
                 fi
-                _sm__clear_screen
                 ;;
         esac
     fi
 }
 
 _sm__handle_nav_key() {
-    local _hnk_key="$1"
-    local -n _hnk_redraw="$2"
-    local -n _hnk_quit="$3"
+    # Row and length of the list on screen
+    local count=0
+    if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
+        local -n row=STATE_SCRIPTS_ROW
+        count=${#STATE_VISIBLE_SCRIPTS[@]}
+    else
+        local -n row=STATE_SELECTED_ROW
+        count=${#STATE_VISIBLE_SERVICES[@]}
+    fi
 
-    _hnk_redraw=1
-
-    case "$_hnk_key" in
+    case "$1" in
         q|Q)
-            _hnk_quit=1
+            exit 0
             ;;
         h|H)
             _sm__open_help_view
             ;;
         c|C)
             modals__clear_config_logs
-            _sm__clear_screen
             ;;
         d|D)
             STATE_INFO_MODE=$(( 1 - STATE_INFO_MODE ))
@@ -296,19 +216,13 @@ _sm__handle_nav_key() {
             fi
             ;;
         j|J)
-            if [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
-                modals__show_logs "${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
-                _sm__clear_screen
-            else
-                _hnk_redraw=0
+            if [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( count > 0 )); then
+                modals__show_logs "${STATE_VISIBLE_SERVICES[row]}"
             fi
             ;;
         i|I)
-            if [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
-                modals__show_status "${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
-                _sm__clear_screen
-            else
-                _hnk_redraw=0
+            if [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( count > 0 )); then
+                modals__show_status "${STATE_VISIBLE_SERVICES[row]}"
             fi
             ;;
         f|F)
@@ -320,102 +234,57 @@ _sm__handle_nav_key() {
                 STATE_SEARCH_QUERY=""
                 _sm__apply_search_filters
                 state__set_status "Status: Search filter cleared."
-            elif [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-                if ! state__is_current_list_empty; then
-                    STATE_FOCUS_AREA="services"
-                else
-                    _hnk_redraw=0
-                fi
+            elif (( count > 0 )); then
+                STATE_FOCUS_AREA="services"
             fi
             ;;
         TAB)
             if [[ "$STATE_FOCUS_AREA" == "services" ]]; then
                 STATE_FOCUS_AREA="system"
-            elif ! state__is_current_list_empty; then
+            elif (( count > 0 )); then
                 STATE_FOCUS_AREA="services"
-            else
-                _hnk_redraw=0
             fi
             ;;
         HOME)
-            if state__is_current_list_empty; then
-                _hnk_redraw=0
-            else
+            if (( count > 0 )); then
                 STATE_FOCUS_AREA="services"
-                if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                    STATE_SCRIPTS_ROW=0
-                else
-                    STATE_SELECTED_ROW=0
-                fi
+                row=0
             fi
             ;;
         END)
-            if state__is_current_list_empty; then
-                _hnk_redraw=0
-            else
+            if (( count > 0 )); then
                 STATE_FOCUS_AREA="services"
-                if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                    STATE_SCRIPTS_ROW=$(( ${#STATE_VISIBLE_SCRIPTS[@]} - 1 ))
-                else
-                    STATE_SELECTED_ROW=$(( ${#STATE_VISIBLE_SERVICES[@]} - 1 ))
-                fi
+                row=$(( count - 1 ))
             fi
             ;;
         UP)
-            if state__is_current_list_empty; then
-                _hnk_redraw=0
-            elif [[ "$STATE_FOCUS_AREA" == "services" ]]; then
-                if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                    if (( STATE_SCRIPTS_ROW > 0 )); then
-                        STATE_SCRIPTS_ROW=$(( STATE_SCRIPTS_ROW - 1 ))
-                    else
-                        STATE_FOCUS_AREA="system"
-                        STATE_SYS_BTN=1
-                    fi
+            if [[ "$STATE_FOCUS_AREA" == "services" ]]; then
+                if (( row > 0 )); then
+                    row=$(( row - 1 ))
                 else
-                    if (( STATE_SELECTED_ROW > 0 )); then
-                        STATE_SELECTED_ROW=$(( STATE_SELECTED_ROW - 1 ))
-                    else
-                        STATE_FOCUS_AREA="system"
-                        STATE_SYS_BTN=0
-                    fi
+                    _sm__focus_action_bar
                 fi
             fi
             ;;
         DOWN)
-            if state__is_current_list_empty; then
-                _hnk_redraw=0
-            elif [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-                STATE_FOCUS_AREA="services"
-            elif [[ "$STATE_FOCUS_AREA" == "services" ]]; then
-                if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                    if (( STATE_SCRIPTS_ROW < ${#STATE_VISIBLE_SCRIPTS[@]} - 1 )); then
-                        STATE_SCRIPTS_ROW=$(( STATE_SCRIPTS_ROW + 1 ))
-                    fi
-                else
-                    if (( STATE_SELECTED_ROW < ${#STATE_VISIBLE_SERVICES[@]} - 1 )); then
-                        STATE_SELECTED_ROW=$(( STATE_SELECTED_ROW + 1 ))
-                    fi
+            if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
+                if (( count > 0 )); then
+                    STATE_FOCUS_AREA="services"
                 fi
+            elif (( row < count - 1 )); then
+                row=$(( row + 1 ))
             fi
             ;;
         p|P)
-            STATE_FOCUS_AREA="system"
-            if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                STATE_SYS_BTN=1
-            else
-                STATE_SYS_BTN=0
-            fi
+            _sm__focus_action_bar
             ;;
         LEFT)
             if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
                 if (( STATE_SYS_BTN > 0 )); then
                     STATE_SYS_BTN=$(( STATE_SYS_BTN - 1 ))
                 fi
-            elif [[ "$STATE_FOCUS_AREA" == "services" ]]; then
-                if (( STATE_SELECTED_BTN > 0 )); then
-                    STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN - 1 ))
-                fi
+            elif (( STATE_SELECTED_BTN > 0 )); then
+                STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN - 1 ))
             fi
             ;;
         RIGHT)
@@ -423,10 +292,8 @@ _sm__handle_nav_key() {
                 if (( STATE_SYS_BTN < 4 )); then
                     STATE_SYS_BTN=$(( STATE_SYS_BTN + 1 ))
                 fi
-            elif [[ "$STATE_FOCUS_AREA" == "services" ]]; then
-                if (( STATE_SELECTED_BTN < 2 )); then
-                    STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN + 1 ))
-                fi
+            elif (( STATE_SELECTED_BTN < 2 )); then
+                STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN + 1 ))
             fi
             ;;
         ENTER)
@@ -442,28 +309,22 @@ _sm__handle_nav_key() {
         a|A)
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
                 scripts__add_prompt
-                _sm__clear_screen
-            elif (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
-                data__add_to_user_config "${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
+            elif (( count > 0 )); then
+                data__add_to_user_config "${STATE_VISIBLE_SERVICES[row]}"
                 data__filter_services
             fi
             ;;
         x|X)
+            if (( count == 0 )); then
+                return 0
+            fi
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                if (( ${#STATE_VISIBLE_SCRIPTS[@]} > 0 )); then
-                    local _hnk_s_idx="${STATE_VISIBLE_SCRIPTS[$STATE_SCRIPTS_ROW]}"
-                    scripts__remove_from_config "${STATE_SCRIPTS_NAMES[$_hnk_s_idx]}" "${STATE_SCRIPTS_PATHS[$_hnk_s_idx]}"
-                    if (( STATE_SCRIPTS_ROW >= ${#STATE_VISIBLE_SCRIPTS[@]} )) && (( ${#STATE_VISIBLE_SCRIPTS[@]} > 0 )); then
-                        STATE_SCRIPTS_ROW=$(( ${#STATE_VISIBLE_SCRIPTS[@]} - 1 ))
-                    fi
-                fi
-            elif (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
-                data__remove_from_user_config "${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
+                local script_idx="${STATE_VISIBLE_SCRIPTS[row]}"
+                scripts__remove_from_config "${STATE_SCRIPTS_NAMES[script_idx]}" "${STATE_SCRIPTS_PATHS[script_idx]}"
+            else
+                data__remove_from_user_config "${STATE_VISIBLE_SERVICES[row]}"
                 data__filter_services
             fi
-            ;;
-        *)
-            _hnk_redraw=0
             ;;
     esac
 }
@@ -502,54 +363,30 @@ main() {
     # Enter alternate screen buffer and configure raw terminal only after
     # CLI parsing and pre-flight checks pass, right before the TUI loop.
     term__enter_tui_mode
-    _sm__clear_screen
 
-    local need_redraw=1
-    local should_quit=0
     local key=""
 
-    while (( should_quit == 0 )); do
+    while true; do
         # Do not allow losing focus from action bar when a list is empty
         if [[ "$STATE_FOCUS_AREA" == "services" ]] && state__is_current_list_empty; then
-            STATE_FOCUS_AREA="system"
-            if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                STATE_SYS_BTN=1
-            else
-                STATE_SYS_BTN=0
-            fi
+            _sm__focus_action_bar
         fi
 
-        if (( need_redraw == 1 )); then
-            draw__ui
-            need_redraw=0
-        fi
-
+        draw__ui
         input__read_key key || break
 
         if [[ "$key" == "RESIZE" ]]; then
             term__refresh_size
-            _sm__clear_screen
-            need_redraw=1
-            continue
+        elif state__is_term_too_small; then
+            # The selected item is not visible, so do not act on it
+            [[ "$key" != [qQ] ]] || break
+        elif (( STATE_SEARCH_MODE == 1 )); then
+            _sm__handle_search_key "$key"
+        elif (( STATE_HELP_MODE == 1 )); then
+            _sm__handle_help_key "$key"
+        else
+            _sm__handle_nav_key "$key"
         fi
-
-        # The selected item is not visible, so do not act on it
-        if state__is_term_too_small; then
-            [[ "$key" == [qQ] ]] && should_quit=1
-            continue
-        fi
-
-        if (( STATE_SEARCH_MODE == 1 )); then
-            _sm__handle_search_key "$key" need_redraw
-            continue
-        fi
-
-        if (( STATE_HELP_MODE == 1 )); then
-            _sm__handle_help_key "$key" need_redraw should_quit
-            continue
-        fi
-
-        _sm__handle_nav_key "$key" need_redraw should_quit
     done
 }
 

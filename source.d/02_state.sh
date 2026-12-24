@@ -1,73 +1,45 @@
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2034
 # ==============================================================================
 # STATE MANAGEMENT, DATA STRUCTURES & SHARED UTILITIES
 # ==============================================================================
 
 # --- Service & Script Data State ---
-# shellcheck disable=SC2034
 STATE_VISIBLE_SERVICES=()
-# shellcheck disable=SC2034
 STATE_SYSCTRL_SERVICES=()   # Loaded from systemctl list-unit-files
-# shellcheck disable=SC2034
 STATE_USER_SERVICES=()      # Loaded from config file (pinned services)
-# shellcheck disable=SC2034
 STATE_PINNED_COUNT=0        # Number of pinned services at top of STATE_VISIBLE_SERVICES
 
-# shellcheck disable=SC2034
 declare -A STATE_SVC_ACTIVE
-# shellcheck disable=SC2034
 declare -A STATE_SVC_UNIT
-# shellcheck disable=SC2034
 declare -A STATE_SVC_DESC
-# shellcheck disable=SC2034
 declare -A STATE_SVC_PID
-# shellcheck disable=SC2034
 declare -A STATE_CPU_USAGE
-# shellcheck disable=SC2034
 declare -A STATE_MEM_USAGE
 
-# shellcheck disable=SC2034
 STATE_CURRENT_VIEW="services"    # "services" or "scripts"
-# shellcheck disable=SC2034
 STATE_SCRIPTS_NAMES=()           # Script names defined in scripts.conf
-# shellcheck disable=SC2034
 STATE_SCRIPTS_PATHS=()           # Paths to .sh files, parallel to STATE_SCRIPTS_NAMES
-# shellcheck disable=SC2034
 STATE_VISIBLE_SCRIPTS=()         # Indices of scripts matching search query
-# shellcheck disable=SC2034
 STATE_SCRIPTS_ROW=0              # Selected row in scripts view
-# shellcheck disable=SC2034
 STATE_SCRIPTS_SCROLL_OFFSET=0    # Viewport scrolling offset for scripts
 
 # --- UI Navigation & Viewport State ---
-# shellcheck disable=SC2034
 STATE_FOCUS_AREA="services"      # "services" or "system"
-# shellcheck disable=SC2034
 STATE_SYS_BTN=0                  # 0: [services], 1: [scripts], 2: [search], 3: [clear], 4: [help]
-# shellcheck disable=SC2034
 STATE_SELECTED_ROW=0             # Index within STATE_VISIBLE_SERVICES
-# shellcheck disable=SC2034
 STATE_SELECTED_BTN=0             # 0: [action1], 1: [restart], 2: [action2]
-# shellcheck disable=SC2034
 STATE_SCROLL_OFFSET=0            # Viewport scrolling offset
-# shellcheck disable=SC2034
 STATE_INFO_MODE=0                # 0: Description, 1: Live CPU/Memory
-# shellcheck disable=SC2034
 STATE_HELP_MODE=0                # 0: Normal service list, 1: Keybinding cheat sheet
-# shellcheck disable=SC2034
 STATE_HELP_SCROLL_OFFSET=0       # Scrolling offset for keybinding cheat sheet
-# shellcheck disable=SC2034
 STATE_SEARCH_MODE=0              # 0: Idle, 1: Active query typing
-# shellcheck disable=SC2034
 STATE_SEARCH_QUERY=""            # Current search string
-# shellcheck disable=SC2034
 STATE_CURRENT_STATUS="Status: Ready."
 
 # --- Terminal Dimensions ---
-# shellcheck disable=SC2034
 STATE_TERM_LINES=24
-# shellcheck disable=SC2034
 STATE_TERM_COLS=80
+STATE_SCREEN_DIRTY=1             # 1: something else was on screen, clear it before the next frame
 
 # --- Shared Pure-Bash Utilities ---
 
@@ -145,22 +117,32 @@ util__clamp_list_rows() {
     fi
 }
 
+# Move a scroll offset so that the selected row is visible and the list has no empty space below it.
+# Inputs: $1=nameref to scroll offset, $2=selected row, $3=total rows, $4=visible rows
+# Outputs: modifies referenced variable in place
+# Returns: 0
+util__scroll_to() {
+    local -n _us_offset="$1"
+
+    if (( $2 < _us_offset )); then
+        _us_offset=$2
+    elif (( $2 >= _us_offset + $4 )); then
+        _us_offset=$(( $2 - $4 + 1 ))
+    fi
+    if (( _us_offset > $3 - $4 )); then
+        _us_offset=$(( $3 - $4 ))
+    fi
+    if (( _us_offset < 0 )); then
+        _us_offset=0
+    fi
+}
+
 # Set the bottom status bar message.
 # Inputs: $1=status text
 # Outputs: updates STATE_CURRENT_STATUS
 # Returns: 0
 state__set_status() {
-    # shellcheck disable=SC2034
     STATE_CURRENT_STATUS="$1"
-}
-
-# Update cached terminal size.
-# Inputs: $1=row count, $2=column count
-# Outputs: updates STATE_TERM_LINES and STATE_TERM_COLS
-# Returns: 0
-state__set_term_size() {
-    STATE_TERM_LINES="$1"
-    STATE_TERM_COLS="$2"
 }
 
 # Return 0 if the frame does not fit into the terminal, 1 otherwise.

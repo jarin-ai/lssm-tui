@@ -1,15 +1,13 @@
 # shellcheck shell=bash
 # ==============================================================================
-# TERMINAL STATE, CLEANUP REGISTRY & AUDIT LOGGING
+# TERMINAL STATE, CLEANUP & AUDIT LOGGING
 # ==============================================================================
 
 _TERM_ORIG_STTY=""
 _TERM_ALT_SCREEN_ACTIVE=0
-_TERM_CLEANED_UP=0
 _TERM_ERR_FILE=""
 _TERM_ORIG_STDERR_FD=""
 _TERM_STDERR_REDIRECTED=0
-_TERM_CLEANUP_CALLBACKS=()
 
 _term__alt_enter() {
     tput smcup 2>/dev/null || printf '\033[?1049h' || true
@@ -27,47 +25,26 @@ _term__cursor_show() {
     tput cnorm 2>/dev/null || printf '\033[?25h' || true
 }
 
-# Query terminal size and update STATE_TERM_LINES and STATE_TERM_COLS.
+# Query terminal size.
 # Inputs: none
-# Outputs: updates both via state__set_term_size
+# Outputs: updates STATE_TERM_LINES and STATE_TERM_COLS
 # Returns: 0
 term__refresh_size() {
-    local size_str=""
-    local rows="" cols=""
-
-    if size_str=$(stty size 2>/dev/null); then
-        read -r rows cols <<< "$size_str" || true
+    read -r STATE_TERM_LINES STATE_TERM_COLS <<< "$(stty size 2>/dev/null)" || true
+    # Some terminals, such as a serial console, do not know their size and report 0
+    if (( STATE_TERM_LINES <= 0 || STATE_TERM_COLS <= 0 )); then
+        STATE_TERM_LINES=24
+        STATE_TERM_COLS=80
     fi
-
-    if [[ ! "$rows" =~ ^[0-9]+$ ]] || (( rows <= 0 )); then
-        rows=$(tput lines 2>/dev/null || true)
-    fi
-
-    if [[ ! "$rows" =~ ^[0-9]+$ ]] || (( rows <= 0 )); then
-        rows=24
-    fi
-
-    if [[ ! "$cols" =~ ^[0-9]+$ ]] || (( cols <= 0 )); then
-        cols=$(tput cols 2>/dev/null || true)
-    fi
-
-    if [[ ! "$cols" =~ ^[0-9]+$ ]] || (( cols <= 0 )); then
-        cols=80
-    fi
-
-    state__set_term_size "$rows" "$cols"
+    STATE_SCREEN_DIRTY=1
 }
 
 # Capture terminal settings, buffer stderr, and enter alternate screen buffer.
-# Must only be called after CLI parsing and pre-flight validations succeed.
+# Must only be called after main has checked that stdin and stdout are a terminal.
 # Inputs: none
 # Outputs: modifies terminal state and stderr FD
 # Returns: 0
 term__enter_tui_mode() {
-    if [[ ! -t 0 || ! -t 1 ]]; then
-        return 0
-    fi
-
     _TERM_ORIG_STTY=$(stty -g 2>/dev/null || true)
 
     # Buffer stderr while inside the alternate screen so crash messages survive rmcup
@@ -90,7 +67,7 @@ term__enter_tui_mode() {
     term__refresh_size
 }
 
-# Run a command with cooked terminal settings and visible cursor, then restore raw TUI mode.
+# Run a command on an empty screen with cooked terminal settings and visible cursor, then restore raw TUI mode.
 # Inputs: $@=command and arguments
 # Outputs: command stdout/stderr
 # Returns: command's exit code
@@ -110,6 +87,9 @@ term__with_cooked_terminal() {
         fi
     fi
 
+    printf '%s%s' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN"
+    # shellcheck disable=SC2034
+    STATE_SCREEN_DIRTY=1
     local exit_code=0
     "$@" || exit_code=$?
 
@@ -125,41 +105,12 @@ term__with_cooked_terminal() {
     return "$exit_code"
 }
 
-# Register a cleanup callback to run on EXIT (executed in reverse registration order).
-# Inputs: $1=callback function name
-# Outputs: none
-# Returns: 0
-term__register_cleanup() {
-    local callback="$1"
-    _TERM_CLEANUP_CALLBACKS+=("$callback")
-}
-
-# Execute all registered cleanup callbacks safely while preserving the exit status.
-# Inputs: none (captures $?)
-# Outputs: none
-# Returns: original exit status
-term__run_cleanups() {
-    local exit_code=$?
-    local idx=$(( ${#_TERM_CLEANUP_CALLBACKS[@]} - 1 ))
-
-    while (( idx >= 0 )); do
-        "${_TERM_CLEANUP_CALLBACKS[idx]}" "$exit_code" || true
-        idx=$(( idx - 1 ))
-    done
-
-    return "$exit_code"
-}
-
-# Idempotent terminal and stderr restoration callback.
+# Restore the terminal and stderr. Runs from the EXIT trap.
 # Inputs: $1=exit_code (optional, defaults to 0)
 # Outputs: buffered stderr diagnostics on non-zero exit
 # Returns: 0
 term__cleanup() {
     local exit_code="${1:-0}"
-    if (( _TERM_CLEANED_UP == 1 )); then
-        return 0
-    fi
-    _TERM_CLEANED_UP=1
 
     if [[ -t 0 && -t 1 ]] && (( _TERM_ALT_SCREEN_ACTIVE == 1 )); then
         _term__cursor_show

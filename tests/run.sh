@@ -157,12 +157,10 @@ check "end of input is reported" "end" "$eof"
 # --- Cursor ---
 (
     begin
-    # shellcheck disable=SC2034  # passed by name
-    redraw=0 quit=0
     STATE_SELECTED_ROW=2
-    _sm__handle_nav_key a redraw quit
+    _sm__handle_nav_key a
     check "cursor follows a pinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
-    _sm__handle_nav_key x redraw quit
+    _sm__handle_nav_key x
     check "cursor follows an unpinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
     STATE_SEARCH_QUERY="alpha"
     data__filter_services
@@ -180,11 +178,9 @@ check "end of input is reported" "end" "$eof"
 
 (
     begin
-    # shellcheck disable=SC2034  # passed by name
-    redraw=0 quit=0
     UNITS+=(epsilon)
     printf 'delta\n' > "$CONFIG_FILE"
-    _sm__handle_nav_key r redraw quit
+    _sm__handle_nav_key r
     check "refresh finds new services and config edits" "delta alpha beta gamma epsilon" "${STATE_VISIBLE_SERVICES[*]}"
     printf 'beta\n' >> "$CONFIG_FILE"
     data__add_to_user_config gamma
@@ -242,23 +238,19 @@ check "end of input is reported" "end" "$eof"
 
 (
     begin
-    # shellcheck disable=SC2034  # passed by name
-    redraw=0 quit=0
     printf 'job=/opt/1.sh\njob=/opt/2.sh\n' > "$SCRIPTS_CONFIG_FILE"
     _sm__switch_view scripts
     STATE_SCRIPTS_ROW=1
-    _sm__handle_nav_key x redraw quit
+    _sm__handle_nav_key x
     check "only the selected one of two scripts with the same name is removed" "job=/opt/1.sh" "$(cat "$SCRIPTS_CONFIG_FILE")"
 )
 
 # --- Help and texts ---
 (
     begin
-    # shellcheck disable=SC2034  # passed by name
-    redraw=0 quit=0
     for key in ESC h; do
-        _sm__handle_nav_key h redraw quit > /dev/null
-        _sm__handle_help_key "$key" redraw quit > /dev/null
+        _sm__handle_nav_key h > /dev/null
+        _sm__handle_help_key "$key" > /dev/null
         check "$key closes help" "0" "$STATE_HELP_MODE"
     done
     _CLI_NO_LOG=1

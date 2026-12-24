@@ -24,15 +24,6 @@ readonly DRAW_CHEAT_LINES=(
     "  [q / Q]       Cleanly exit service manager"
 )
 
-# Return the number of cheat sheet lines via nameref.
-# Inputs: $1=nameref to output integer
-# Outputs: sets referenced variable
-# Returns: 0
-draw__get_cheat_count() {
-    local -n _dgcc_out="$1"
-    _dgcc_out=${#DRAW_CHEAT_LINES[@]}
-}
-
 # Populate the context-sensitive hint string via nameref (no subshell).
 # Inputs: $1=nameref to output string
 # Outputs: sets referenced variable
@@ -86,84 +77,33 @@ draw__get_hint_text() {
 
 _draw__help() {
     local available_rows="$1"
+    local i=0
 
-    local p_hdr_key="" p_hdr_action=""
-    printf -v p_hdr_key    "%-13.13s" "KEYBINDING"
-    printf -v p_hdr_action "%-59.59s" "ACTION / DESCRIPTION"
+    ui__print_box_line "  KEYBINDING    ACTION / DESCRIPTION" "$COLOR_SECONDARY$COLOR_BOLD"
 
-    local hdr_content="  ${p_hdr_key} ${p_hdr_action} "
-    ui__print_box_line "$hdr_content" "$COLOR_SECONDARY$COLOR_BOLD"
+    # Selecting the first visible row only keeps the offset inside the list
+    util__scroll_to STATE_HELP_SCROLL_OFFSET "$STATE_HELP_SCROLL_OFFSET" "${#DRAW_CHEAT_LINES[@]}" "$available_rows"
 
-    local total_lines=${#DRAW_CHEAT_LINES[@]}
-    local max_scroll=$(( total_lines - available_rows ))
-    if (( max_scroll < 0 )); then
-        max_scroll=0
-    fi
-
-    if (( STATE_HELP_SCROLL_OFFSET < 0 )); then
-        STATE_HELP_SCROLL_OFFSET=0
-    elif (( STATE_HELP_SCROLL_OFFSET > max_scroll )); then
-        STATE_HELP_SCROLL_OFFSET=$max_scroll
-    fi
-
-    local rendered=0
-    local idx=$STATE_HELP_SCROLL_OFFSET
-
-    while (( rendered < available_rows )); do
-        if (( idx >= total_lines )); then
-            ui__print_box_line "" "$COLOR_TEXT"
-        else
-            ui__print_box_line "${DRAW_CHEAT_LINES[$idx]}" "$COLOR_SECONDARY"
-            idx=$(( idx + 1 ))
-        fi
-        rendered=$(( rendered + 1 ))
+    for (( i=0; i < available_rows; i++ )); do
+        ui__print_box_line "${DRAW_CHEAT_LINES[STATE_HELP_SCROLL_OFFSET + i]:-}" "$COLOR_SECONDARY"
     done
-}
-
-# Draw inline separator row between pinned and system sections.
-_draw__pin_separator() {
-    local label=" ── pinned ──────────────────────────── systemctl ── "
-    local llen=${#label}
-    local left_pad=$(( (INNER_WIDTH - llen) / 2 ))
-    local right_pad=$(( INNER_WIDTH - llen - left_pad ))
-    local lp="" rp=""
-    printf -v lp "%*s" "$left_pad" ""
-    printf -v rp "%*s" "$right_pad" ""
-    local sep_line="${lp}${label}${rp}"
-    printf '%s%s%s%s%s%s%s\n' \
-        "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" \
-        "${COLOR_MUTED}${sep_line}${COLOR_RESET}" \
-        "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
 }
 
 _draw__services_list() {
     local available_rows="$1"
+    local rendered=0
 
-    local p_hdr_name="" p_hdr_active="" p_hdr_btn1="" p_hdr_btn2="" p_hdr_unit="" p_hdr_btn3=""
-    printf -v p_hdr_name   "%-16.16s" "SERVICE"
-    printf -v p_hdr_active "%-12.12s" "STATE"
-    printf -v p_hdr_btn1   "%-9.9s"   "ACTION 1"
-    printf -v p_hdr_btn2   "%-11.11s" "RESTART"
-    printf -v p_hdr_unit   "%-11.11s" "STARTUP"
-    printf -v p_hdr_btn3   "%-9.9s"   "ACTION 2"
-
-    local hdr_content="  ${p_hdr_name} ${p_hdr_active} ${p_hdr_btn1} ${p_hdr_btn2} ${p_hdr_unit} ${p_hdr_btn3} "
-    ui__print_box_line "$hdr_content" "$COLOR_SECONDARY$COLOR_BOLD"
+    ui__print_box_line "  SERVICE          STATE        ACTION 1  RESTART     STARTUP     ACTION 2" "$COLOR_SECONDARY$COLOR_BOLD"
 
     local total_visible=${#STATE_VISIBLE_SERVICES[@]}
+    if (( total_visible == 0 )); then
+        ui__print_box_line "  (No services match search filter)" "$COLOR_MUTED"
+        rendered=1
+    fi
+
     local has_separator=0
     if (( STATE_PINNED_COUNT > 0 && total_visible > STATE_PINNED_COUNT )); then
         has_separator=1
-    fi
-
-    if (( total_visible == 0 )); then
-        STATE_SCROLL_OFFSET=0
-        ui__print_box_line "  (No services match search filter)" "$COLOR_MUTED"
-        local r=1
-        for (( r=1; r < available_rows; r++ )); do
-            ui__print_box_line "" "$COLOR_TEXT"
-        done
-        return 0
     fi
 
     local selected_vrow=$STATE_SELECTED_ROW
@@ -172,40 +112,22 @@ _draw__services_list() {
     fi
 
     local total_vrows=$(( total_visible + has_separator ))
-    local max_scroll=$(( total_vrows - available_rows ))
-    if (( max_scroll < 0 )); then
-        max_scroll=0
-    fi
+    util__scroll_to STATE_SCROLL_OFFSET "$selected_vrow" "$total_vrows" "$available_rows"
 
-    if (( selected_vrow < STATE_SCROLL_OFFSET )); then
-        STATE_SCROLL_OFFSET=$selected_vrow
-    elif (( selected_vrow >= STATE_SCROLL_OFFSET + available_rows )); then
-        STATE_SCROLL_OFFSET=$(( selected_vrow - available_rows + 1 ))
-    fi
-    if (( STATE_SCROLL_OFFSET > max_scroll )); then
-        STATE_SCROLL_OFFSET=$max_scroll
-    elif (( STATE_SCROLL_OFFSET < 0 )); then
-        STATE_SCROLL_OFFSET=0
-    fi
-
-    local rendered=0
     local vrow=0 service_idx=0 svc="" a_state="" u_state=""
-    local btn1_label="" btn2_label="[restart]" btn3_label=""
-    local pad_svc="" pad_act="" pad_b1="" pad_b2="" pad_unt="" pad_b3=""
+    local btn1_label="" btn3_label="" pad_svc="" row=""
     local col_svc="" is_row_active=0 col_act="" col_unt=""
-    local col_b1="" col_b2="" col_b3="" row_colored=""
+    local -a btn_styles=()
 
-    while (( rendered < available_rows )); do
+    for (( ; rendered < available_rows; rendered++ )); do
         vrow=$(( STATE_SCROLL_OFFSET + rendered ))
         if (( vrow >= total_vrows )); then
-            ui__print_box_line "" "$COLOR_TEXT"
-            rendered=$(( rendered + 1 ))
+            ui__print_box_line ""
             continue
         fi
 
         if (( has_separator == 1 && vrow == STATE_PINNED_COUNT )); then
-            _draw__pin_separator
-            rendered=$(( rendered + 1 ))
+            ui__print_box_line "            ── pinned ──────────────────────────── systemctl ──" "$COLOR_MUTED"
             continue
         fi
 
@@ -226,14 +148,6 @@ _draw__services_list() {
         if [[ "$u_state" == "enabled" ]]; then
             btn3_label="[disable]"
         fi
-
-        # ANSI Padding Rule: ALWAYS pad plain text with printf BEFORE applying colors
-        util__pad pad_svc "$svc" 16
-        printf -v pad_act "%-12.12s" "$a_state"
-        printf -v pad_b1  "%-9.9s"   "$btn1_label"
-        printf -v pad_b2  "%-11.11s" "$btn2_label"
-        printf -v pad_unt "%-11.11s" "$u_state"
-        printf -v pad_b3  "%-9.9s"   "$btn3_label"
 
         col_svc="$COLOR_TEXT"
         is_row_active=0
@@ -276,102 +190,62 @@ _draw__services_list() {
                 ;;
         esac
 
-        col_b1="$COLOR_PRIMARY"
-        col_b2="$COLOR_PRIMARY"
-        col_b3="$COLOR_PRIMARY"
-
+        btn_styles=("$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY")
         if (( is_row_active == 1 )); then
-            case "$STATE_SELECTED_BTN" in
-                0) col_b1="$COLOR_HIGHLIGHT" ;;
-                1) col_b2="$COLOR_HIGHLIGHT" ;;
-                2) col_b3="$COLOR_HIGHLIGHT" ;;
-            esac
+            btn_styles[STATE_SELECTED_BTN]="$COLOR_HIGHLIGHT"
         fi
 
-        row_colored="  ${col_svc}${pad_svc}${COLOR_RESET} ${col_act}${pad_act}${COLOR_RESET} ${col_b1}${pad_b1}${COLOR_RESET} ${col_b2}${pad_b2}${COLOR_RESET} ${col_unt}${pad_unt}${COLOR_RESET} ${col_b3}${pad_b3}${COLOR_RESET} "
-        printf '%s%s%s%s%s%s%s\n' \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" \
-            "$row_colored" \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
-
-        rendered=$(( rendered + 1 ))
+        # Pad the plain text only. printf would count color codes as characters.
+        util__pad pad_svc "$svc" 16
+        printf -v row '  %s%s%s %s%-12.12s%s %s%-9.9s%s %s%-11.11s%s %s%-11.11s%s %s%-9.9s%s ' \
+            "$col_svc" "$pad_svc" "$COLOR_RESET" \
+            "$col_act" "$a_state" "$COLOR_RESET" \
+            "${btn_styles[0]}" "$btn1_label" "$COLOR_RESET" \
+            "${btn_styles[1]}" "[restart]" "$COLOR_RESET" \
+            "$col_unt" "$u_state" "$COLOR_RESET" \
+            "${btn_styles[2]}" "$btn3_label" "$COLOR_RESET"
+        ui__print_box_row "$row"
     done
 }
 
 _draw__scripts_list() {
     local available_rows="$1"
+    local rendered=0
 
-    local p_hdr_name="" p_hdr_path="" p_hdr_btn=""
-    printf -v p_hdr_name "%-22.22s" "SCRIPT"
-    printf -v p_hdr_path "%-40.40s" "PATH"
-    printf -v p_hdr_btn  "%-9.9s"   "ACTION"
-
-    local hdr_content="  ${p_hdr_name} ${p_hdr_path} ${p_hdr_btn} "
-    ui__print_box_line "$hdr_content" "$COLOR_SECONDARY$COLOR_BOLD"
+    ui__print_box_line "  SCRIPT                 PATH                                     ACTION" "$COLOR_SECONDARY$COLOR_BOLD"
 
     local total_visible=${#STATE_VISIBLE_SCRIPTS[@]}
     if (( total_visible == 0 )); then
         ui__print_box_line "  No scripts to be displayed." "$COLOR_MUTED"
-        local r=1
-        for (( r=1; r < available_rows; r++ )); do
-            ui__print_box_line "" "$COLOR_TEXT"
-        done
-        return 0
+        rendered=1
     fi
 
-    if (( STATE_SCRIPTS_ROW < STATE_SCRIPTS_SCROLL_OFFSET )); then
-        STATE_SCRIPTS_SCROLL_OFFSET=$STATE_SCRIPTS_ROW
-    elif (( STATE_SCRIPTS_ROW >= STATE_SCRIPTS_SCROLL_OFFSET + available_rows )); then
-        STATE_SCRIPTS_SCROLL_OFFSET=$(( STATE_SCRIPTS_ROW - available_rows + 1 ))
-    fi
+    util__scroll_to STATE_SCRIPTS_SCROLL_OFFSET "$STATE_SCRIPTS_ROW" "$total_visible" "$available_rows"
 
-    local max_scroll=$(( total_visible - available_rows ))
-    if (( max_scroll < 0 )); then
-        max_scroll=0
-    fi
-    if (( STATE_SCRIPTS_SCROLL_OFFSET > max_scroll )); then
-        STATE_SCRIPTS_SCROLL_OFFSET=$max_scroll
-    fi
+    local row_idx=0 script_idx=0 pad_name="" pad_path=""
+    local col_name="" col_path="" col_btn=""
 
-    local rendered=0
-    local script_idx=$STATE_SCRIPTS_SCROLL_OFFSET
-    local actual_idx=0 s_name="" s_path="" s_btn="[run]"
-    local pad_name="" pad_path="" pad_btn=""
-    local col_name="" col_path="" col_btn="" row_colored=""
-
-    while (( rendered < available_rows )); do
-        if (( script_idx >= total_visible )); then
-            ui__print_box_line "" "$COLOR_TEXT"
-            rendered=$(( rendered + 1 ))
+    for (( ; rendered < available_rows; rendered++ )); do
+        row_idx=$(( STATE_SCRIPTS_SCROLL_OFFSET + rendered ))
+        if (( row_idx >= total_visible )); then
+            ui__print_box_line ""
             continue
         fi
 
-        actual_idx="${STATE_VISIBLE_SCRIPTS[$script_idx]}"
-        s_name="${STATE_SCRIPTS_NAMES[$actual_idx]}"
-        s_path="${STATE_SCRIPTS_PATHS[$actual_idx]}"
-
-        util__pad pad_name "$s_name" 22
-        util__pad pad_path "$s_path" 40
-        printf -v pad_btn  "%-9.9s"   "$s_btn"
+        script_idx="${STATE_VISIBLE_SCRIPTS[row_idx]}"
+        util__pad pad_name "${STATE_SCRIPTS_NAMES[script_idx]}" 22
+        util__pad pad_path "${STATE_SCRIPTS_PATHS[script_idx]}" 40
 
         col_name="$COLOR_TEXT"
         col_path="$COLOR_MUTED"
         col_btn="$COLOR_PRIMARY"
-
-        if [[ "$STATE_FOCUS_AREA" == "services" ]] && (( script_idx == STATE_SCRIPTS_ROW )); then
+        if [[ "$STATE_FOCUS_AREA" == "services" ]] && (( row_idx == STATE_SCRIPTS_ROW )); then
             col_name="${COLOR_BOLD}${COLOR_TEXT}"
             col_path="${COLOR_TEXT}"
             col_btn="$COLOR_HIGHLIGHT"
         fi
 
-        row_colored="  ${col_name}${pad_name}${COLOR_RESET} ${col_path}${pad_path}${COLOR_RESET} ${col_btn}${pad_btn}${COLOR_RESET} "
-        printf '%s%s%s%s%s%s%s\n' \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" \
-            "$row_colored" \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
-
-        script_idx=$(( script_idx + 1 ))
-        rendered=$(( rendered + 1 ))
+        ui__print_box_row "  ${col_name}${pad_name}${COLOR_RESET} ${col_path}${pad_path}${COLOR_RESET} ${col_btn}[run]    ${COLOR_RESET} "
     done
 }
 
@@ -386,7 +260,11 @@ draw__ui() {
         return 0
     fi
 
-    # Move to Home without clearing to eliminate screen flicker
+    # Clear only when needed, to eliminate screen flicker
+    if (( STATE_SCREEN_DIRTY == 1 )); then
+        printf '%s' "$TERM_CLEAR_SCREEN"
+        STATE_SCREEN_DIRTY=0
+    fi
     printf '%s' "$TERM_CURSOR_HOME"
 
     # 1. Application Title Banner
@@ -396,75 +274,44 @@ draw__ui() {
         title_str+=" - filter: ${STATE_SEARCH_QUERY}"
         title_str="${title_str:0:$INNER_WIDTH}"
     fi
-    local left_pad=$(( (INNER_WIDTH - ${#title_str}) / 2 ))
-    local right_pad=$(( INNER_WIDTH - ${#title_str} - left_pad ))
-    local p_title=""
-    printf -v p_title "%*s%s%*s" "$left_pad" "" "$title_str" "$right_pad" ""
-    ui__print_box_line "$p_title" "$COLOR_TITLE$COLOR_BOLD"
+    local pad=""
+    printf -v pad '%*s' "$(( (INNER_WIDTH - ${#title_str}) / 2 ))" ""
+    ui__print_box_line "${pad}${title_str}" "$COLOR_TITLE$COLOR_BOLD"
 
     ui__print_box_divider
 
     # 2. System Action Bar
     if (( STATE_SEARCH_MODE == 1 )); then
-        local search_prefix="  Search: "
-        local cursor_sym="_"
-        local max_query_len=$(( INNER_WIDTH - ${#search_prefix} - ${#cursor_sym} ))
+        local max_query_len=$(( INNER_WIDTH - 11 ))    # 11 = "  Search: " and the cursor
         local shown_query="$STATE_SEARCH_QUERY"
         if (( ${#shown_query} > max_query_len )); then
             shown_query="${shown_query: -$max_query_len}"
         fi
-        local used_len=$(( ${#search_prefix} + ${#shown_query} + ${#cursor_sym} ))
-        local fill_len=$(( INNER_WIDTH - used_len ))
-        if (( fill_len < 0 )); then
-            fill_len=0
-        fi
-        local pad_fill=""
-        if (( fill_len > 0 )); then
-            printf -v pad_fill "%*s" "$fill_len" ""
-        fi
-        local search_line="  ${COLOR_ACCENT}Search: ${COLOR_RESET}${COLOR_BOLD}${COLOR_TEXT}${shown_query}${COLOR_PRIMARY}_${COLOR_RESET}${pad_fill}"
-        printf '%s%s%s%s%s%s%s\n' \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" \
-            "$search_line" \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
+        printf -v pad '%*s' "$(( max_query_len - ${#shown_query} ))" ""
+        ui__print_box_row "  ${COLOR_ACCENT}Search: ${COLOR_RESET}${COLOR_BOLD}${COLOR_TEXT}${shown_query}${COLOR_PRIMARY}_${COLOR_RESET}${pad}"
     else
-        local btn_services_style="$COLOR_ACCENT"
-        local btn_scripts_style="$COLOR_ACCENT"
-        local btn_search_style="$COLOR_ACCENT"
-        local btn_clear_style="$COLOR_ACCENT"
-        local btn_help_style="$COLOR_ACCENT"
+        local -a labels=("[services]" "[scripts]" "[search]" "[clear]" "[help]")    # Order of STATE_SYS_BTN
+        local -a styles=()
+        local i=0 plain="  Actions:" colored="  Actions:"
 
-        if [[ "$STATE_FOCUS_AREA" == "system" ]] || (( STATE_HELP_MODE == 1 )); then
-            btn_services_style="$COLOR_PRIMARY"
-            btn_scripts_style="$COLOR_PRIMARY"
-            btn_search_style="$COLOR_PRIMARY"
-            btn_clear_style="$COLOR_PRIMARY"
-            btn_help_style="$COLOR_PRIMARY"
-            case "$STATE_SYS_BTN" in
-                0) btn_services_style="$COLOR_HIGHLIGHT" ;;
-                1) btn_scripts_style="$COLOR_HIGHLIGHT" ;;
-                2) btn_search_style="$COLOR_HIGHLIGHT" ;;
-                3) btn_clear_style="$COLOR_HIGHLIGHT" ;;
-                4) btn_help_style="$COLOR_HIGHLIGHT" ;;
-            esac
+        if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
+            styles=("$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY")
+            styles[STATE_SYS_BTN]="$COLOR_HIGHLIGHT"
         else
+            styles=("$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT")
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                btn_scripts_style="${COLOR_BOLD}${COLOR_TEXT}"
+                styles[1]="${COLOR_BOLD}${COLOR_TEXT}"
             else
-                btn_services_style="${COLOR_BOLD}${COLOR_TEXT}"
+                styles[0]="${COLOR_BOLD}${COLOR_TEXT}"
             fi
         fi
 
-        local plain_text="  Actions:  [services]  [scripts]  [search]  [clear]  [help]"
-        local pad_sys_len=$(( INNER_WIDTH - ${#plain_text} ))
-        local pad_sys=""
-        printf -v pad_sys "%*s" "$pad_sys_len" ""
-        local sys_line="  Actions:  ${btn_services_style}[services]${COLOR_RESET}  ${btn_scripts_style}[scripts]${COLOR_RESET}  ${btn_search_style}[search]${COLOR_RESET}  ${btn_clear_style}[clear]${COLOR_RESET}  ${btn_help_style}[help]${COLOR_RESET}${pad_sys}"
-
-        printf '%s%s%s%s%s%s%s\n' \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" \
-            "$sys_line" \
-            "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
+        for i in "${!labels[@]}"; do
+            plain+="  ${labels[i]}"
+            colored+="  ${styles[i]}${labels[i]}${COLOR_RESET}"
+        done
+        printf -v pad '%*s' "$(( INNER_WIDTH - ${#plain} ))" ""
+        ui__print_box_row "${colored}${pad}"
     fi
 
     ui__print_box_divider

@@ -27,29 +27,24 @@ ui__print_box_bottom() {
     printf '%s%s%s%s%s\n' "$COLOR_BORDER" "$BOX_BL" "$HBAR" "$BOX_BR" "$COLOR_RESET"
 }
 
+# Print a line that is already INNER_WIDTH characters wide, enclosed by vertical box borders.
+# Inputs: $1=text, may contain ANSI colors
+# Outputs: formatted frame row on stdout
+# Returns: 0
+ui__print_box_row() {
+    printf '%s%s%s%s%s%s%s\n' "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" "$1" "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
+}
+
 # Print a padded/truncated single-color line enclosed by vertical box borders.
 # Inputs: $1=plain text, $2=ANSI color sequence (optional, defaults to COLOR_TEXT)
 # Outputs: formatted frame row on stdout
 # Returns: 0
 ui__print_box_line() {
-    local text="$1"
+    local text="${1:0:$INNER_WIDTH}"
     local color="${2:-$COLOR_TEXT}"
-
-    if (( ${#text} > INNER_WIDTH )); then
-        text="${text:0:$INNER_WIDTH}"
-    fi
-
-    local pad_len=$(( INNER_WIDTH - ${#text} ))
     local spaces=""
-    if (( pad_len > 0 )); then
-        printf -v spaces "%*s" "$pad_len" ""
-    fi
-
-    printf '%s%s%s%s%s%s%s%s%s%s\n' \
-        "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET" \
-        "$color" "$text" "$COLOR_RESET" \
-        "$spaces" \
-        "$COLOR_BORDER" "$BOX_V" "$COLOR_RESET"
+    printf -v spaces '%*s' "$(( INNER_WIDTH - ${#text} ))" ""
+    ui__print_box_row "${color}${text}${COLOR_RESET}${spaces}"
 }
 
 # Render modal footer prompt and wait for user to press Enter.

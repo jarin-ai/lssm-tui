@@ -1,16 +1,12 @@
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2034
 # ==============================================================================
 # COMMAND LINE INTERFACE (CLI OPTIONS)
 # ==============================================================================
 
 # Module state (populated by cli__parse)
-# shellcheck disable=SC2034
 _CLI_NO_LOG=0
-# shellcheck disable=SC2034
 _CLI_OVERRIDE_CONFIG_FILE=""
-# shellcheck disable=SC2034
 _CLI_OVERRIDE_LOG_FILE=""
-# shellcheck disable=SC2034
 _CLI_OVERRIDE_SCRIPTS_CONFIG=""
 
 # Print CLI usage and keybinding help to stdout.
@@ -18,7 +14,7 @@ _CLI_OVERRIDE_SCRIPTS_CONFIG=""
 # Outputs: help text on stdout
 # Returns: 0
 cli__show_help() {
-    cat << 'EOF'
+    cat << EOF
 Usage: service_manager.sh [OPTIONS]
 
 Interactive Terminal User Interface (TUI) to monitor, manage, inspect, and log
@@ -36,24 +32,7 @@ Options:
                           (default: scripts.conf in the folder of --config).
 
 Keybindings & Controls:
-  [Up / Down]     Navigate rows or switch to top System Action Bar
-  [Home / End]    Jump to the first / last item in the current list
-  [Left / Right]  Navigate action buttons across highlighted row
-  [Tab]           Toggle focus between the list and top System Action Bar
-  [p / P]         Jump directly to the top System Action Bar
-  [Enter]         Execute highlighted action (service action or run script)
-  [s / S]         Toggle between Services view and User Scripts view
-  [a / A]         Add: add script to config (scripts) / pin service (services)
-  [x / X]         Remove: remove script (scripts) / unpin service (services)
-  [f / F]         Enter Search Mode (filters items by name and path/description)
-  [ESC]           Exit active search mode, clear filter, or focus list / close help
-  [d / D]         Toggle Information Area view (Description <-> CPU/Memory/PID)
-  [j / J]         Open journalctl log viewer modal (services view)
-  [i / I]         Open systemctl status inspection modal (services view)
-  [r / R]         Manually refresh status cache / reload scripts
-  [c / C]         Clear config and audit logs (prompts confirmation)
-  [h / H]         Open / close keybinding cheat sheet view
-  [q / Q]         Cleanly exit service manager
+$(printf '%s\n' "${DRAW_CHEAT_LINES[@]}")
 
 Service & Script Lists:
   Services        Systemd services monitored and managed via systemctl.

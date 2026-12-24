@@ -30,32 +30,9 @@ _data__load_sysctrl_services() {
 # Outputs: sorts STATE_USER_SERVICES in place
 # Returns: 0
 _data__sort_user_services() {
-    local count=${#STATE_USER_SERVICES[@]}
-    if (( count <= 1 )); then
-        return 0
+    if (( ${#STATE_USER_SERVICES[@]} > 1 )); then
+        mapfile -t STATE_USER_SERVICES < <(printf '%s\n' "${STATE_USER_SERVICES[@]}" | sort -f)
     fi
-
-    local i=0 j=0
-    local key="" key_lower="" cur="" cur_lower=""
-
-    for (( i=1; i < count; i++ )); do
-        key="${STATE_USER_SERVICES[i]}"
-        key_lower="${key,,}"
-        j=$(( i - 1 ))
-
-        while (( j >= 0 )); do
-            cur="${STATE_USER_SERVICES[j]}"
-            cur_lower="${cur,,}"
-            if [[ "$cur_lower" > "$key_lower" ]] || \
-               [[ "$cur_lower" == "$key_lower" && "$cur" > "$key" ]]; then
-                STATE_USER_SERVICES[j + 1]="$cur"
-                j=$(( j - 1 ))
-            else
-                break
-            fi
-        done
-        STATE_USER_SERVICES[j + 1]="$key"
-    done
 }
 
 # Populate STATE_USER_SERVICES from CONFIG_FILE in sorted alphabetic order.
@@ -242,12 +219,11 @@ _data__kb_to_mb() {
 }
 
 # Commit one parsed systemctl show property block into service metadata maps.
-# Inputs: $1=nameref to block associative array, $2=nameref to unit->service lookup map
+# Inputs: $1=nameref to block associative array
 # Outputs: updates STATE_SVC_ACTIVE, STATE_SVC_UNIT, STATE_SVC_DESC, STATE_SVC_PID, STATE_MEM_USAGE; clears block map
 # Returns: 0
 _data__commit_unit_block() {
     local -n _dcub_block="$1"
-    local -n _dcub_lookup="$2"
 
     local _dcub_id="${_dcub_block[Id]:-}"
     if [[ -z "$_dcub_id" ]]; then
@@ -263,17 +239,17 @@ _data__commit_unit_block() {
     fi
 
     # Names lists the main name and all aliases. Any of them can be in our list.
-    local _dcub_name="" _dcub_matched_svc=""
+    local _dcub_name=""
     for _dcub_name in ${_dcub_block[Names]:-$_dcub_id}; do
-        _dcub_matched_svc="${_dcub_lookup[${_dcub_name%.service}]:-}"
-        [[ -n "$_dcub_matched_svc" ]] || continue
+        _dcub_name="${_dcub_name%.service}"
+        [[ -n "${STATE_SVC_ACTIVE[$_dcub_name]+set}" ]] || continue
         # shellcheck disable=SC2034
-        STATE_SVC_ACTIVE["$_dcub_matched_svc"]="${_dcub_block[ActiveState]:-inactive}"
+        STATE_SVC_ACTIVE["$_dcub_name"]="${_dcub_block[ActiveState]:-inactive}"
         # shellcheck disable=SC2034
-        STATE_SVC_UNIT["$_dcub_matched_svc"]="${_dcub_block[UnitFileState]:-disabled}"
-        STATE_SVC_DESC["$_dcub_matched_svc"]="${_dcub_block[Description]:-No description available}"
-        STATE_SVC_PID["$_dcub_matched_svc"]="${_dcub_block[MainPID]:-0}"
-        STATE_MEM_USAGE["$_dcub_matched_svc"]="$_dcub_mem"
+        STATE_SVC_UNIT["$_dcub_name"]="${_dcub_block[UnitFileState]:-disabled}"
+        STATE_SVC_DESC["$_dcub_name"]="${_dcub_block[Description]:-No description available}"
+        STATE_SVC_PID["$_dcub_name"]="${_dcub_block[MainPID]:-0}"
+        STATE_MEM_USAGE["$_dcub_name"]="$_dcub_mem"
     done
 
     _dcub_block=()
@@ -284,30 +260,23 @@ _data__commit_unit_block() {
 # Outputs: updates STATE_SVC_* and STATE_CPU_USAGE / STATE_MEM_USAGE, then calls data__filter_services
 # Returns: 0
 data__refresh() {
-    local -A seen_refresh=()
-    local -A unit_lookup=()
-    local -a all_query=()
+    local -a all_query=("${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}")
     local s=""
 
-    for s in "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}" \
-             "${STATE_SYSCTRL_SERVICES[@]+"${STATE_SYSCTRL_SERVICES[@]}"}"; do
-        if [[ -z "${seen_refresh[$s]+set}" ]]; then
-            seen_refresh["$s"]=1
-            all_query+=("$s")
-            # Passed by nameref to _data__commit_unit_block
-            # shellcheck disable=SC2034
-            unit_lookup["${s%.service}"]="$s"
-            # shellcheck disable=SC2034
-            STATE_SVC_ACTIVE["$s"]="unknown"
-            # shellcheck disable=SC2034
-            STATE_SVC_UNIT["$s"]="unknown"
-            STATE_SVC_DESC["$s"]="Service metadata unavailable"
-            STATE_SVC_PID["$s"]="0"
-            # shellcheck disable=SC2034
-            STATE_CPU_USAGE["$s"]="0.0"
-            # shellcheck disable=SC2034
-            STATE_MEM_USAGE["$s"]="0.0"
-        fi
+    for s in "${STATE_SYSCTRL_SERVICES[@]+"${STATE_SYSCTRL_SERVICES[@]}"}"; do
+        data__is_pinned "$s" || all_query+=("$s")
+    done
+
+    for s in "${all_query[@]+"${all_query[@]}"}"; do
+        # shellcheck disable=SC2034
+        STATE_SVC_ACTIVE["$s"]="unknown"
+        # shellcheck disable=SC2034
+        STATE_SVC_UNIT["$s"]="unknown"
+        STATE_SVC_DESC["$s"]="Service metadata unavailable"
+        STATE_SVC_PID["$s"]="0"
+        # shellcheck disable=SC2034
+        STATE_CPU_USAGE["$s"]="0.0"
+        STATE_MEM_USAGE["$s"]="0.0"
     done
 
     if (( ${#all_query[@]} > 0 )); then
@@ -317,7 +286,7 @@ data__refresh() {
         while IFS= read -r line || [[ -n "$line" ]]; do
             line="${line%$'\r'}"
             if [[ -z "$line" ]]; then
-                _data__commit_unit_block block_props unit_lookup
+                _data__commit_unit_block block_props
                 continue
             fi
             if [[ "$line" == *"="* ]]; then
@@ -329,50 +298,35 @@ data__refresh() {
             fi
         done < <(systemctl show "${all_query[@]}" \
             --property=Id,Names,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent 2>/dev/null || true)
-        _data__commit_unit_block block_props unit_lookup
+        _data__commit_unit_block block_props
 
-        local pid_list="" pid=""
-        local -A pid_to_svcs=()
+        local pid_list="" pid="" cpu="" rss=""
+        local -A cpu_by_pid=() rss_by_pid=()
         for s in "${all_query[@]}"; do
-            pid="${STATE_SVC_PID[$s]:-0}"
-            if [[ "$pid" =~ ^[0-9]+$ ]] && (( pid > 0 )); then
-                if [[ -z "$pid_list" ]]; then
-                    pid_list="$pid"
-                else
-                    pid_list="${pid_list},${pid}"
-                fi
-                pid_to_svcs["$pid"]="${pid_to_svcs[$pid]:-}${pid_to_svcs[$pid]:+ }${s}"
+            pid="${STATE_SVC_PID[$s]}"
+            if [[ "$pid" != "0" ]]; then
+                pid_list+="${pid_list:+,}${pid}"
             fi
         done
 
         if [[ -n "$pid_list" ]]; then
-            local ps_line="" r_pid="" r_cpu="" r_rss=""
-            local mem_mb=""
-            local -a matched_svcs=()
-
-            while IFS= read -r ps_line || [[ -n "$ps_line" ]]; do
-                [[ -z "$ps_line" ]] && continue
-                read -r r_pid r_cpu r_rss <<< "$ps_line" || continue
-                [[ -z "${r_pid:-}" || ! "$r_pid" =~ ^[0-9]+$ ]] && continue
-
-                mem_mb="0.0"
-                if [[ "${r_rss:-}" =~ ^[0-9]+$ ]] && (( r_rss > 0 )); then
-                    _data__kb_to_mb mem_mb "$r_rss"
-                fi
-
-                if [[ -n "${pid_to_svcs[$r_pid]+set}" ]]; then
-                    read -ra matched_svcs <<< "${pid_to_svcs[$r_pid]}"
-                    for s in "${matched_svcs[@]}"; do
-                        # shellcheck disable=SC2034
-                        STATE_CPU_USAGE["$s"]="$r_cpu"
-                        # Main process only: used when systemd gave no number
-                        if [[ "${STATE_MEM_USAGE[$s]}" == "0.0" ]]; then
-                            STATE_MEM_USAGE["$s"]="$mem_mb"
-                        fi
-                    done
-                fi
+            while read -r pid cpu rss; do
+                cpu_by_pid["$pid"]="$cpu"
+                rss_by_pid["$pid"]="$rss"
             done < <(ps -o pid=,%cpu=,rss= -p "$pid_list" 2>/dev/null || true)
         fi
+
+        for s in "${all_query[@]}"; do
+            pid="${STATE_SVC_PID[$s]}"
+            [[ -n "${cpu_by_pid[$pid]+set}" ]] || continue
+            # shellcheck disable=SC2034
+            STATE_CPU_USAGE["$s"]="${cpu_by_pid[$pid]}"
+            # Main process only: used when systemd gave no number
+            if [[ "${STATE_MEM_USAGE[$s]}" == "0.0" ]]; then
+                _data__kb_to_mb rss "${rss_by_pid[$pid]}"
+                STATE_MEM_USAGE["$s"]="$rss"
+            fi
+        done
     fi
 
     data__filter_services
