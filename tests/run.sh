@@ -259,6 +259,15 @@ check "end of input is reported" "end" "$eof"
     check "clear with --no-log keeps the log" "yes" "$([[ -f "$LOG_FILE" ]] && echo yes)"
 )
 
+(
+    begin
+    # A folder in place of the file cannot be deleted by rm -f, even for root.
+    mkdir "$CONFIG_FILE"
+    modals__clear_config_logs <<< y > /dev/null
+    check "failed clear is reported" "Status: Error: Cannot delete ${CONFIG_FILE}" "$STATE_CURRENT_STATUS"
+    check "failed clear is logged as a failure" "1" "$(grep -c 'ACTION="CLEAR".*RESULT="FAILURE"' "$LOG_FILE")"
+)
+
 # --- Drawing ---
 (
     begin

@@ -141,16 +141,25 @@ modals__clear_config_logs() {
         return 0
     fi
 
-    rm -f "$CONFIG_FILE" 2>/dev/null || true
-    rm -f "$SCRIPTS_CONFIG_FILE" 2>/dev/null || true
-
+    local -a files=("$CONFIG_FILE" "$SCRIPTS_CONFIG_FILE")
     if (( _CLI_NO_LOG == 0 )); then
-        rm -f "$LOG_FILE" 2>/dev/null || true
+        files+=("$LOG_FILE")
     fi
+
+    local file="" failed=""
+    for file in "${files[@]}"; do
+        rm -f "$file" 2>/dev/null || failed+="${failed:+, }${file}"
+    done
 
     data__load_services
     scripts__load
     data__refresh
+
+    if [[ -n "$failed" ]]; then
+        state__set_status "Status: Error: Cannot delete ${failed}"
+        audit__log "CLEAR" "CONFIG_AND_LOGS" "FAILURE" "Cannot delete ${failed}"
+        return 0
+    fi
     state__set_status "Status: ${what} deleted."
     audit__log "CLEAR" "CONFIG_AND_LOGS" "SUCCESS" "Deleted config and logs"
 }
