@@ -139,19 +139,20 @@ scripts__add_to_config() {
     fi
 }
 
-# Remove a user script entry by name from config.
-# Inputs: $1=script name
+# Remove a user script entry from config. A file edited by hand can hold the same name twice.
+# Inputs: $1=script name, $2=script path
 # Outputs: updates script arrays, SCRIPTS_CONFIG_FILE, status, audit log
 # Returns: 0
 scripts__remove_from_config() {
     local target="$1"
+    local target_path="$2"
     scripts__load    # Keep edits made to the file since the last load
     local -a new_names=()
     local -a new_paths=()
     local i=0 found=0 total=${#STATE_SCRIPTS_NAMES[@]}
 
     for (( i=0; i < total; i++ )); do
-        if [[ "${STATE_SCRIPTS_NAMES[i]}" == "$target" ]]; then
+        if [[ "${STATE_SCRIPTS_NAMES[i]}" == "$target" && "${STATE_SCRIPTS_PATHS[i]}" == "$target_path" ]]; then
             found=1
         else
             new_names+=("${STATE_SCRIPTS_NAMES[i]}")

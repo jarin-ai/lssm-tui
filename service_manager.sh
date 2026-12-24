@@ -452,7 +452,7 @@ _sm__handle_nav_key() {
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
                 if (( ${#STATE_VISIBLE_SCRIPTS[@]} > 0 )); then
                     local _hnk_s_idx="${STATE_VISIBLE_SCRIPTS[$STATE_SCRIPTS_ROW]}"
-                    scripts__remove_from_config "${STATE_SCRIPTS_NAMES[$_hnk_s_idx]}"
+                    scripts__remove_from_config "${STATE_SCRIPTS_NAMES[$_hnk_s_idx]}" "${STATE_SCRIPTS_PATHS[$_hnk_s_idx]}"
                     if (( STATE_SCRIPTS_ROW >= ${#STATE_VISIBLE_SCRIPTS[@]} )) && (( ${#STATE_VISIBLE_SCRIPTS[@]} > 0 )); then
                         STATE_SCRIPTS_ROW=$(( ${#STATE_VISIBLE_SCRIPTS[@]} - 1 ))
                     fi

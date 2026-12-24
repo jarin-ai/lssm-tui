@@ -215,7 +215,7 @@ check "end of input is reported" "end" "$eof"
     begin
     scripts__add_to_config backup /opt/backup.sh
     scripts__add_to_config cleanup /opt/cleanup.sh
-    scripts__remove_from_config backup
+    scripts__remove_from_config backup /opt/backup.sh
     scripts__load
     check "scripts survive a reload" "cleanup=/opt/cleanup.sh" "${STATE_SCRIPTS_NAMES[*]}=${STATE_SCRIPTS_PATHS[*]}"
 )
@@ -226,8 +226,19 @@ check "end of input is reported" "end" "$eof"
     scripts__add_to_config two /opt/2.sh
     check "adding a script keeps edits made outside the app" $'one=/opt/1.sh\ntwo=/opt/2.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
     printf 'three=/opt/3.sh\n' >> "$SCRIPTS_CONFIG_FILE"
-    scripts__remove_from_config one
+    scripts__remove_from_config one /opt/1.sh
     check "removing a script keeps edits made outside the app" $'two=/opt/2.sh\nthree=/opt/3.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+)
+
+(
+    begin
+    # shellcheck disable=SC2034  # passed by name
+    redraw=0 quit=0
+    printf 'job=/opt/1.sh\njob=/opt/2.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    _sm__switch_view scripts
+    STATE_SCRIPTS_ROW=1
+    _sm__handle_nav_key x redraw quit
+    check "only the selected one of two scripts with the same name is removed" "job=/opt/1.sh" "$(cat "$SCRIPTS_CONFIG_FILE")"
 )
 
 # --- Help and texts ---
