@@ -220,6 +220,16 @@ check "end of input is reported" "end" "$eof"
     check "scripts survive a reload" "cleanup=/opt/cleanup.sh" "${STATE_SCRIPTS_NAMES[*]}=${STATE_SCRIPTS_PATHS[*]}"
 )
 
+(
+    begin
+    printf 'one=/opt/1.sh\n' >> "$SCRIPTS_CONFIG_FILE"
+    scripts__add_to_config two /opt/2.sh
+    check "adding a script keeps edits made outside the app" $'one=/opt/1.sh\ntwo=/opt/2.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+    printf 'three=/opt/3.sh\n' >> "$SCRIPTS_CONFIG_FILE"
+    scripts__remove_from_config one
+    check "removing a script keeps edits made outside the app" $'two=/opt/2.sh\nthree=/opt/3.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+)
+
 # --- Help and texts ---
 (
     begin

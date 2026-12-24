@@ -112,6 +112,7 @@ scripts__add_to_config() {
         return 0
     fi
 
+    scripts__load    # Keep edits made to the file since the last load
     local i=0 found=0 total=${#STATE_SCRIPTS_NAMES[@]}
     for (( i=0; i < total; i++ )); do
         if [[ "${STATE_SCRIPTS_NAMES[i]}" == "$name" ]]; then
@@ -144,6 +145,7 @@ scripts__add_to_config() {
 # Returns: 0
 scripts__remove_from_config() {
     local target="$1"
+    scripts__load    # Keep edits made to the file since the last load
     local -a new_names=()
     local -a new_paths=()
     local i=0 found=0 total=${#STATE_SCRIPTS_NAMES[@]}
