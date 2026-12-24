@@ -3,9 +3,11 @@
 # KEYBOARD INPUT DECODING & RESIZE HANDLING
 # ==============================================================================
 
+_INPUT_RESIZED=0    # Set by the WINCH trap
+
 # Read and decode a single key or ANSI escape sequence into a nameref variable.
 # Inputs: $1=nameref to output key string
-# Outputs: sets referenced variable to decoded key token
+# Outputs: sets referenced variable to decoded key token, or to RESIZE after a window resize
 # Returns: 0 on success, 1 on EOF/read failure
 input__read_key() {
     local -n _irk_out="$1"
@@ -14,6 +16,11 @@ input__read_key() {
     # read returns more than 128 on a timeout, and 1 at end of input.
     local _irk_rc=1
     while (( _irk_rc != 0 )); do
+        if (( _INPUT_RESIZED == 1 )); then
+            _INPUT_RESIZED=0
+            _irk_out="RESIZE"
+            return 0
+        fi
         _irk_rc=0
         IFS= read -rsn1 -t 0.5 _irk_k || _irk_rc=$?
         (( _irk_rc == 0 || _irk_rc > 128 )) || return 1
@@ -72,17 +79,5 @@ input__read_key() {
     else
         _irk_out="$_irk_k"
         return 0
-    fi
-}
-
-# SIGWINCH handler: refresh terminal dimensions and redraw active TUI frame.
-# Inputs: none
-# Outputs: redraws the TUI unless a modal or script is shown
-# Returns: 0
-input__handle_resize() {
-    term__refresh_size
-    if term__is_tui_shown; then
-        printf '%s%s' "$TERM_CLEAR_SCREEN" "$TERM_CURSOR_HOME"
-        draw__ui
     fi
 }

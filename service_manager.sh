@@ -34,7 +34,8 @@ _sm__install_traps() {
     trap 'exit 130' INT
     trap 'exit 143' TERM
     trap 'exit 129' HUP
-    trap 'input__handle_resize' WINCH
+    # Only a flag: drawing from the trap would break a frame that is just being drawn
+    trap '_INPUT_RESIZED=1' WINCH
 }
 
 _sm__clear_screen() {
@@ -524,6 +525,13 @@ main() {
         fi
 
         input__read_key key || break
+
+        if [[ "$key" == "RESIZE" ]]; then
+            term__refresh_size
+            _sm__clear_screen
+            need_redraw=1
+            continue
+        fi
 
         # The selected item is not visible, so do not act on it
         if state__is_term_too_small; then

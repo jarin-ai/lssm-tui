@@ -317,4 +317,16 @@ check "end of input is reported" "end" "$eof"
     check "a small window gets a message" "1" "$(draw__ui | grep -c 'Window too small: 60x24, need 78x19')"
 )
 
+(
+    begin
+    _sm__install_traps
+    sent=0
+    util__clamp_list_rows() { (( sent++ )) || kill -WINCH "$BASHPID"; printf -v "$2" 9; }
+    draw__ui > "$TMP/screen"
+    check "a resize does not interrupt drawing" "22" "$(wc -l < "$TMP/screen")"
+    key=""
+    input__read_key key < /dev/null
+    check "a resize is handled before the next key" "RESIZE" "$key"
+)
+
 printf 'All checks passed.\n'
