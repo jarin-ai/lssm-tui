@@ -411,4 +411,38 @@ check "end of input is reported" "end" "$eof"
     check "keys pressed during an action do not repeat it" "restart alpha" "$(cat "$TMP/actions")"
 )
 
+(
+    begin
+    mkfifo "$TMP/block"
+    : > "$TMP/screen"
+    : > "$TMP/actions"
+    {
+        wait_screen "Status: Ready."
+        printf '\e[C\r'
+        wait_screen "Running: systemctl restart alpha"
+        sleep 0.2
+        printf '\x03'
+        wait_screen "Status: Error: Interrupted."
+        rm "$TMP/block"
+        printf '\e[D\r'
+        wait_screen "Confirmation [y/N]"
+        sleep 0.2
+        printf '\x03'
+        wait_screen "Action cancelled"
+        printf 'j'
+        wait_screen "to return to service manager"
+        sleep 0.2
+        printf '\x03'
+        wait_screen "Hint:" "$(( $(grep -aoF "Hint:" "$TMP/screen" | wc -l) + 1 ))"
+        printf 'sa'
+        wait_screen "Script Name:"
+        sleep 0.2
+        printf '\x03'
+        wait_screen "Add script cancelled"
+        printf 'q'
+    } | run_app
+    check "an interrupted action is logged" "1" "$(grep -c 'ACTION="restart".*RESULT="FAILURE"' "$LOG_FILE")"
+    check "Ctrl+C in a confirmation cancels the action" "restart alpha" "$(cat "$TMP/actions")"
+)
+
 printf 'All checks passed.\n'

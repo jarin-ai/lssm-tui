@@ -196,7 +196,7 @@ _scripts__prompt_add_modal() {
 
     printf '\n%s%s%s' "$COLOR_PRIMARY$COLOR_BOLD" "  Script Name: " "$COLOR_RESET"
     local _spam_in_name=""
-    read -e -r _spam_in_name || return 1
+    ui__read_line _spam_in_name -e || return 1
     util__trim _spam_in_name
     if [[ -z "$_spam_in_name" ]]; then
         return 1
@@ -204,7 +204,7 @@ _scripts__prompt_add_modal() {
 
     printf '%s%s%s' "$COLOR_PRIMARY$COLOR_BOLD" "  Path to .sh file: " "$COLOR_RESET"
     local _spam_in_path=""
-    read -e -r _spam_in_path || return 1
+    ui__read_line _spam_in_path -e || return 1
     util__trim _spam_in_path
     if [[ -z "$_spam_in_path" ]]; then
         return 1
@@ -248,10 +248,7 @@ _scripts__run_inner() {
     printf '\n'
     if [[ -f "$script_path" ]]; then
         local rc=0
-        # Ctrl+C must stop only the script, not the whole app.
-        trap ':' INT
         bash "$script_path" || rc=$?
-        trap 'exit 130' INT
         printf '\n'
         if (( rc == 0 )); then
             ui__print_box_line "  Script finished (exit 0)." "$COLOR_SUCCESS"

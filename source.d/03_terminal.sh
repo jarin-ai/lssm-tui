@@ -91,7 +91,10 @@ term__with_cooked_terminal() {
     # shellcheck disable=SC2034
     STATE_SCREEN_DIRTY=1
     local exit_code=0
+    # Ctrl+C must stop only the command, not the whole app
+    trap ':' INT
     "$@" || exit_code=$?
+    trap 'exit 130' INT
 
     if (( restore_stderr == 1 )) && [[ -n "$_TERM_ERR_FILE" ]]; then
         exec 2>>"$_TERM_ERR_FILE" || true

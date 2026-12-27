@@ -47,6 +47,17 @@ ui__print_box_line() {
     ui__print_box_row "${color}${text}${COLOR_RESET}${spaces}"
 }
 
+# Read one line typed by the user. Ctrl+C cancels only this prompt: reading runs in a
+# subshell, which the signal ends.
+# Inputs: $1=nameref to output string, $2...=options for read
+# Outputs: sets referenced variable
+# Returns: 0 on success, non-zero on Ctrl+C or end of input
+ui__read_line() {
+    local -n _url_out="$1"
+    # shellcheck disable=SC2034
+    _url_out=$(read -r "${@:2}" line && printf '%s' "$line")
+}
+
 # Render modal footer prompt and wait for user to press Enter.
 # Inputs: $1=prompt text (optional)
 # Outputs: modal footer on stdout
@@ -57,5 +68,6 @@ ui__wait_modal_footer() {
     ui__print_box_divider
     ui__print_box_line "$prompt" "$COLOR_HIGHLIGHT$COLOR_BOLD"
     ui__print_box_bottom
-    read -r _ || true
+    local ignored=""
+    ui__read_line ignored || true
 }

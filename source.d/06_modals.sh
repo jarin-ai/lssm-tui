@@ -15,7 +15,7 @@ _modals__do_confirm() {
 
     printf '\n%s%s%s ' "$COLOR_WARN" "  Confirmation [y/N]: " "$COLOR_RESET"
     local resp=""
-    read -r resp || return 1
+    ui__read_line resp || return 1
     [[ "$resp" =~ ^[yY]([eE][sS])?$ ]]
 }
 
@@ -107,6 +107,9 @@ modals__execute_service_action() {
         state__set_status "Status: Success: '${svc}' ${past_part}."
         audit__log "$action" "$svc" "SUCCESS" "Executed ${action} on ${svc}"
     else
+        if (( ret_code == 130 )); then
+            err_out="Interrupted. Systemd may still finish the ${action} of '${svc}'."
+        fi
         local first_err="${err_out%%$'\n'*}"
         state__set_status "Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}"
         audit__log "$action" "$svc" "FAILURE" "${first_err:-exit code $ret_code}"
