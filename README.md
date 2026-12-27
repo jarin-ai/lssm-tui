@@ -226,7 +226,7 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
 │   ├── 08_input.sh             # Raw key reader and SIGWINCH resize handler
 │   └── 09_scripts.sh           # User script config management and execution
 └── tests/
-    └── run.sh                  # Self-check, no terminal or systemd needed
+    └── run.sh                  # Self-check, no systemd needed
 ```
 
 Run `./tests/run.sh` after changing the code. It fakes `systemctl` and uses a temporary home folder, so it touches no real services or config files.

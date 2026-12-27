@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-check for everything that works without a terminal. Run: ./tests/run.sh
+# Self-check. Run: ./tests/run.sh
 # systemctl, sudo and getent are faked and the home folder is temporary,
 # so no real service or config file is touched. Stops at the first failure.
 set -euo pipefail
@@ -10,10 +10,12 @@ trap 'rm -rf "$TMP"' EXIT
 unset SUDO_USER SUDO_UID SUDO_GID
 export LC_ALL=C.UTF-8
 
-UNITS=(alpha beta gamma delta)
-MEMORY="[not set]"  # MemoryCurrent of every service
-ACTIVE=active       # ActiveState of every service
-ACTION_ERROR=""     # When set, every service action fails with this text
+# Exported, so that the fakes also work inside the app started by run_app
+export TMP
+export UNITS="alpha beta gamma delta"
+export MEMORY="[not set]"  # MemoryCurrent of every service
+export ACTIVE=active       # ActiveState of every service
+export ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
 sudo() { "$@"; }
@@ -22,7 +24,8 @@ systemctl() {
     local arg="" options=1
     case "$1" in
         list-unit-files)
-            printf '%s.service enabled enabled\n' "${UNITS[@]}"
+            # shellcheck disable=SC2086  # one line per name
+            printf '%s.service enabled enabled\n' $UNITS
             ;;
         show)
             shift
@@ -43,10 +46,14 @@ systemctl() {
             done
             ;;
         *)
+            printf '%s\n' "$*" >> "$TMP/actions"
+            [[ ! -e "$TMP/block" ]] || read -r < "$TMP/block"    # Waits until the test writes to the pipe
             [[ -z "$ACTION_ERROR" ]] || { printf '%s\nmore details\n' "$ACTION_ERROR" >&2; return 1; }
             ;;
     esac
 }
+
+export -f getent sudo systemctl
 
 # --help loads every function without starting the TUI
 # shellcheck source=service_manager.sh
@@ -74,6 +81,22 @@ check_key() {
     local key=""
     input__read_key key < <(printf '%b' "$1")
     check "key $1" "$2" "$key"
+}
+
+# Run the app in a terminal. Keys come from stdin, the screen goes to $TMP/screen.
+run_app() {
+    SHELL="$BASH" timeout 30 script -qec "./service_manager.sh" /dev/null > "$TMP/screen"
+}
+
+# Wait until $1 is on the screen of run_app for the $2nd time (default 1).
+wait_screen() {
+    local try=0
+    for (( try=0; try < 200; try++ )); do
+        (( $(grep -aoF -- "$1" "$TMP/screen" | wc -l) < ${2:-1} )) || return 0
+        sleep 0.05
+    done
+    printf 'FAIL "%s" did not appear on the screen\n' "$1" >&2
+    return 1
 }
 
 # An unknown key must be ignored as a whole and leave nothing behind.
@@ -218,7 +241,7 @@ check "end of input is reported" "end" "$eof"
 
 (
     begin
-    UNITS+=(epsilon)
+    UNITS+=" epsilon"
     printf 'delta\n' > "$CONFIG_FILE"
     _sm__handle_nav_key r
     check "refresh finds new services and config edits" "delta alpha beta gamma epsilon" "${STATE_VISIBLE_SERVICES[*]}"
@@ -327,7 +350,7 @@ check "end of input is reported" "end" "$eof"
 )
 
 (
-    UNITS=(systemd-networkd-wait-online)
+    UNITS="systemd-networkd-wait-online"
     begin
     draw__ui > "$TMP/screen"
     check "full service name is visible (description)" "1" "$(grep -c 'systemd-networkd-wait-online: about' "$TMP/screen")"
@@ -359,6 +382,27 @@ check "end of input is reported" "end" "$eof"
     key=""
     input__read_key key < /dev/null
     check "a resize is handled before the next key" "RESIZE" "$key"
+)
+
+# --- In a terminal ---
+(
+    begin
+    mkfifo "$TMP/block"
+    : > "$TMP/screen"
+    : > "$TMP/actions"
+    {
+        wait_screen "Status: Ready."
+        printf '\e[C\r'
+        wait_screen "Running: systemctl restart alpha"
+        printf '\r\r'
+        sleep 0.2
+        echo > "$TMP/block"
+        rm "$TMP/block"
+        wait_screen "'alpha' restarted."
+        sleep 0.2
+        printf 'q'
+    } | run_app
+    check "keys pressed during an action do not repeat it" "restart alpha" "$(cat "$TMP/actions")"
 )
 
 printf 'All checks passed.\n'

@@ -100,6 +100,8 @@ term__with_cooked_terminal() {
     if [[ -t 0 && -t 1 ]]; then
         stty -icanon -echo min 1 time 0 2>/dev/null || true
         _term__cursor_hide
+        # Drop keys pressed while the command ran. An extra [Enter] would repeat the action.
+        while IFS= read -rsn1 -t 0.01 _; do :; done
     fi
 
     return "$exit_code"
