@@ -161,6 +161,31 @@ check "end of input is reported" "end" "$eof"
     check "script names that would not load back are refused" "0" "${#STATE_SCRIPTS_NAMES[@]}"
 )
 
+(
+    begin
+    printf '.service\nbeta\n' > "$CONFIG_FILE"
+    data__load_services || true
+    check "a line without a name is skipped" "beta" "${STATE_USER_SERVICES[*]}"
+)
+
+# root can read every file
+(( EUID == 0 )) || (
+    begin
+    printf 'beta\n' > "$CONFIG_FILE"
+    printf 'job=/opt/1.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    chmod 200 "$CONFIG_FILE" "$SCRIPTS_CONFIG_FILE"
+    _sm__handle_nav_key r
+    check "an unreadable services.conf is reported" "Status: Error: Cannot read ${CONFIG_FILE}" "$STATE_CURRENT_STATUS"
+    data__add_to_user_config gamma
+    _sm__switch_view scripts
+    check "an unreadable scripts.conf is reported" "Status: Error: Cannot read ${SCRIPTS_CONFIG_FILE}" "$STATE_CURRENT_STATUS"
+    scripts__add_to_config new /opt/new.sh
+    scripts__remove_from_config job /opt/1.sh
+    chmod 600 "$CONFIG_FILE" "$SCRIPTS_CONFIG_FILE"
+    check "an unreadable services.conf is not overwritten" "beta" "$(cat "$CONFIG_FILE")"
+    check "an unreadable scripts.conf is not overwritten" "job=/opt/1.sh" "$(cat "$SCRIPTS_CONFIG_FILE")"
+)
+
 # --- Cursor ---
 (
     begin

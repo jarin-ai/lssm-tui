@@ -9,7 +9,7 @@ _SCRIPTS_CONFIG_COMMENTS=()
 # Load script entries from SCRIPTS_CONFIG_FILE and apply current search filter.
 # Inputs: none (reads SCRIPTS_CONFIG_FILE)
 # Outputs: populates STATE_SCRIPTS_NAMES, STATE_SCRIPTS_PATHS, STATE_VISIBLE_SCRIPTS
-# Returns: 0
+# Returns: 0, or 1 with an error status if the file cannot be read
 scripts__load() {
     STATE_SCRIPTS_NAMES=()
     STATE_SCRIPTS_PATHS=()
@@ -18,6 +18,11 @@ scripts__load() {
     if [[ ! -f "$SCRIPTS_CONFIG_FILE" ]]; then
         scripts__filter
         return 0
+    fi
+    if [[ ! -r "$SCRIPTS_CONFIG_FILE" ]]; then
+        scripts__filter
+        state__set_status "Status: Error: Cannot read ${SCRIPTS_CONFIG_FILE}"
+        return 1
     fi
 
     local line="" name="" path=""
@@ -91,7 +96,7 @@ _scripts__save() {
             printf '%s=%s\n' "${STATE_SCRIPTS_NAMES[i]}" "${STATE_SCRIPTS_PATHS[i]}"
         done
     } 2>/dev/null > "$SCRIPTS_CONFIG_FILE" || {
-        scripts__load
+        scripts__load || true
         state__set_status "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}"
         return 1
     }
@@ -112,7 +117,7 @@ scripts__add_to_config() {
         return 0
     fi
 
-    scripts__load    # Keep edits made to the file since the last load
+    scripts__load || return 0    # Keep edits made to the file since the last load
     local i=0 found=0 total=${#STATE_SCRIPTS_NAMES[@]}
     for (( i=0; i < total; i++ )); do
         if [[ "${STATE_SCRIPTS_NAMES[i]}" == "$name" ]]; then
@@ -146,7 +151,7 @@ scripts__add_to_config() {
 scripts__remove_from_config() {
     local target="$1"
     local target_path="$2"
-    scripts__load    # Keep edits made to the file since the last load
+    scripts__load || return 0    # Keep edits made to the file since the last load
     local -a new_names=()
     local -a new_paths=()
     local i=0 found=0 total=${#STATE_SCRIPTS_NAMES[@]}

@@ -38,13 +38,17 @@ _data__sort_user_services() {
 # Populate STATE_USER_SERVICES from CONFIG_FILE in sorted alphabetic order.
 # Inputs: none (reads CONFIG_FILE)
 # Outputs: populates STATE_USER_SERVICES, _DATA_PINNED_MAP and _DATA_CONFIG_COMMENTS
-# Returns: 0
+# Returns: 0, or 1 with an error status if the file cannot be read
 _data__load_user_services() {
     STATE_USER_SERVICES=()
     _DATA_PINNED_MAP=()
     _DATA_CONFIG_COMMENTS=()
     if [[ ! -f "$CONFIG_FILE" ]]; then
         return 0
+    fi
+    if [[ ! -r "$CONFIG_FILE" ]]; then
+        state__set_status "Status: Error: Cannot read ${CONFIG_FILE}"
+        return 1
     fi
 
     local line="" svc=""
@@ -53,6 +57,7 @@ _data__load_user_services() {
         [[ "$line" == \#* ]] && _DATA_CONFIG_COMMENTS+=("$line")
         [[ -z "$line" || "$line" == \#* ]] && continue
         svc="${line%.service}"
+        [[ -z "$svc" ]] && continue
         if [[ -z "${_DATA_PINNED_MAP[$svc]+set}" ]]; then
             _DATA_PINNED_MAP["$svc"]=1
             STATE_USER_SERVICES+=("$svc")
@@ -65,7 +70,7 @@ _data__load_user_services() {
 # Load both systemd unit list and user pinned services config.
 # Inputs: none
 # Outputs: updates STATE_SYSCTRL_SERVICES and STATE_USER_SERVICES
-# Returns: 0
+# Returns: 0, or 1 with an error status if a list could not be loaded
 data__load_services() {
     _data__load_sysctrl_services
     _data__load_user_services
@@ -85,7 +90,7 @@ _data__save_user_config() {
             printf '%s\n' "$svc"
         done
     } 2>/dev/null > "$CONFIG_FILE" || {
-        _data__load_user_services
+        _data__load_user_services || true
         state__set_status "Status: Error: Cannot write ${CONFIG_FILE}"
         return 1
     }
@@ -115,7 +120,7 @@ data__is_running() {
 # Returns: 0
 data__add_to_user_config() {
     local svc="$1"
-    _data__load_user_services    # Keep edits made to the file since the last load
+    _data__load_user_services || return 0    # Keep edits made to the file since the last load
     if data__is_pinned "$svc"; then
         state__set_status "Status: '${svc}' is already pinned."
         return 0
@@ -135,7 +140,7 @@ data__add_to_user_config() {
 # Returns: 0
 data__remove_from_user_config() {
     local svc="$1"
-    _data__load_user_services    # Keep edits made to the file since the last load
+    _data__load_user_services || return 0    # Keep edits made to the file since the last load
     if ! data__is_pinned "$svc"; then
         state__set_status "Status: '${svc}' is not pinned."
         return 0

@@ -56,8 +56,9 @@ _sm__switch_view() {
     local target_view="$1"
     if [[ "$target_view" == "scripts" ]]; then
         STATE_CURRENT_VIEW="scripts"
-        scripts__load
-        state__set_status "Status: Scripts view active."
+        if scripts__load; then
+            state__set_status "Status: Scripts view active."
+        fi
     else
         STATE_CURRENT_VIEW="services"
         data__refresh
@@ -207,12 +208,14 @@ _sm__handle_nav_key() {
             ;;
         r|R)
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                scripts__load
-                state__set_status "Status: Scripts configuration refreshed."
+                if scripts__load; then
+                    state__set_status "Status: Scripts configuration refreshed."
+                fi
             else
-                data__load_services
+                if data__load_services; then
+                    state__set_status "Status: Systemd cache and process metrics refreshed."
+                fi
                 data__refresh
-                state__set_status "Status: Systemd cache and process metrics refreshed."
             fi
             ;;
         j|J)
@@ -355,10 +358,10 @@ main() {
 
     _sm__install_traps
 
-    data__load_services
-    scripts__load
+    # A list that cannot be loaded leaves its error in the status bar
+    data__load_services || true
+    scripts__load || true
     data__refresh
-    state__set_status "Status: Ready."
 
     # Enter alternate screen buffer and configure raw terminal only after
     # CLI parsing and pre-flight checks pass, right before the TUI loop.

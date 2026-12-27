@@ -134,8 +134,8 @@ modals__clear_config_logs() {
         rm -f "$file" 2>/dev/null || failed+="${failed:+, }${file}"
     done
 
-    data__load_services
-    scripts__load
+    data__load_services || true
+    scripts__load || true
     data__refresh
 
     if [[ -n "$failed" ]]; then
