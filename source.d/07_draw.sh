@@ -182,7 +182,7 @@ _draw__services_list() {
             enabled)
                 col_unt="$COLOR_SUCCESS"
                 ;;
-            masked)
+            masked|not-found)
                 col_unt="$COLOR_ERROR"
                 ;;
             static|indirect)

@@ -236,6 +236,11 @@ _data__commit_unit_block() {
         _data__kb_to_mb _dcub_mem "$(( _dcub_block[MemoryCurrent] / 1024 ))"
     fi
 
+    local _dcub_unit="${_dcub_block[UnitFileState]:-disabled}"
+    if [[ "${_dcub_block[LoadState]:-}" == "not-found" ]]; then
+        _dcub_unit="not-found"
+    fi
+
     # Names lists the main name and all aliases. Any of them can be in our list.
     local _dcub_name=""
     for _dcub_name in ${_dcub_block[Names]:-$_dcub_id}; do
@@ -244,7 +249,7 @@ _data__commit_unit_block() {
         # shellcheck disable=SC2034
         STATE_SVC_ACTIVE["$_dcub_name"]="${_dcub_block[ActiveState]:-inactive}"
         # shellcheck disable=SC2034
-        STATE_SVC_UNIT["$_dcub_name"]="${_dcub_block[UnitFileState]:-disabled}"
+        STATE_SVC_UNIT["$_dcub_name"]="$_dcub_unit"
         STATE_SVC_DESC["$_dcub_name"]="${_dcub_block[Description]:-No description available}"
         STATE_SVC_PID["$_dcub_name"]="${_dcub_block[MainPID]:-0}"
         STATE_MEM_USAGE["$_dcub_name"]="$_dcub_mem"
@@ -300,7 +305,7 @@ data__refresh() {
                 # shellcheck disable=SC2034
                 block_props["$k"]="$v"
             fi
-        done < <(systemctl show --property=Id,Names,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
+        done < <(systemctl show --property=Id,Names,LoadState,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
             -- "${show_query[@]}" 2>/dev/null || true)
         _data__commit_unit_block block_props
 

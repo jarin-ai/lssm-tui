@@ -39,6 +39,10 @@ systemctl() {
                         -*) return 1 ;;
                     esac
                 fi
+                if [[ "$arg" == missing ]]; then
+                    printf 'Id=missing.service\nLoadState=not-found\nActiveState=inactive\nUnitFileState=\nMainPID=0\n\n'
+                    continue
+                fi
                 [[ "$arg" != *@ ]] || return 1    # Like the real one, stops at a template name
                 if [[ "$arg" == alpha-alias ]]; then
                     printf 'Names=alpha.service alpha-alias.service\n'
@@ -267,6 +271,14 @@ check "end of input is reported" "end" "$eof"
     data__load_services
     data__refresh
     check "a service pinned by its alias shows its state" "active" "${STATE_SVC_ACTIVE[alpha-alias]}"
+)
+
+(
+    begin
+    printf 'missing\n' > "$CONFIG_FILE"
+    data__load_services
+    data__refresh
+    check "a pinned service that does not exist is shown as such" "not-found" "${STATE_SVC_UNIT[missing]}"
 )
 
 (
