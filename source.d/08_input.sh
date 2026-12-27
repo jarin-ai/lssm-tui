@@ -29,7 +29,7 @@ input__read_key() {
     if [[ "$_irk_k" == $'\x1b' ]]; then
         local _irk_seq=""
         IFS= read -rsn1 -t 0.05 _irk_seq || true
-        if [[ -z "$_irk_seq" ]]; then
+        if [[ -z "$_irk_seq" || "$_irk_seq" == $'\x1b' ]]; then
             _irk_out="ESC"
             return 0
         fi
@@ -61,11 +61,11 @@ input__read_key() {
                 D) _irk_out="LEFT" ;;
                 H) _irk_out="HOME" ;;
                 F) _irk_out="END" ;;
-                *) _irk_out="ESC" ;;
+                *) _irk_out="IGNORE" ;;
             esac
             return 0
         fi
-        _irk_out="ESC"
+        _irk_out="IGNORE"    # Alt+letter
         return 0
     elif [[ -z "$_irk_k" || "$_irk_k" == $'\n' || "$_irk_k" == $'\r' ]]; then
         _irk_out="ENTER"

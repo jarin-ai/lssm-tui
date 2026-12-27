@@ -131,6 +131,9 @@ check_ignored '\e[1;2Q'    # Shift+F2
 check_ignored '\e[3~'      # Delete
 check_ignored '\e[6~'      # PageDown
 check_ignored '\e[15~'     # F5
+check_ignored '\eOP'       # F1
+check_ignored '\ex'        # Alt+x
+check_key '\e\e' ESC       # Esc pressed twice
 
 if input__read_key key < /dev/null; then eof="key"; else eof="end"; fi
 check "end of input is reported" "end" "$eof"
