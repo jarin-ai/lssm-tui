@@ -94,7 +94,7 @@ _sm__handle_search_key() {
             STATE_SEARCH_QUERY="${STATE_SEARCH_QUERY%?}"
             _sm__apply_search_filters
             ;;
-        ?)
+        [[:print:]])
             STATE_SEARCH_QUERY+="$key"
             _sm__apply_search_filters
             ;;

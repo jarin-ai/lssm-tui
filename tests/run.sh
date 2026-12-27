@@ -250,6 +250,14 @@ check "end of input is reported" "end" "$eof"
     check "cursor stays inside a shorter list" "alpha" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
 )
 
+(
+    begin
+    for key in a $'\x15' ' ' č; do
+        _sm__handle_search_key "$key"
+    done
+    check "control keys do not get into the search" "a č" "$STATE_SEARCH_QUERY"
+)
+
 # --- Service data ---
 (
     begin
