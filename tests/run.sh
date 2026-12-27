@@ -25,6 +25,7 @@ systemctl() {
     local arg="" options=1
     case "$1" in
         list-unit-files)
+            [[ ! -e "$TMP/stty" ]] || stty -a < /dev/tty >> "$TMP/stty"
             # shellcheck disable=SC2086  # one line per name
             printf '%s.service enabled enabled\n' $UNITS
             ;;
@@ -48,6 +49,7 @@ systemctl() {
             ;;
         *)
             printf '%s\n' "$*" >> "$TMP/actions"
+            [[ ! -e "$TMP/stty" ]] || stty -a < /dev/tty >> "$TMP/stty"
             [[ ! -e "$TMP/block" ]] || read -r < "$TMP/block"    # Waits until the test writes to the pipe
             [[ "$1" != is-enabled ]] || printf '%s\n' "$STARTUP"
             [[ -z "$ACTION_ERROR" ]] || { printf '%s\nmore details\n' "$ACTION_ERROR" >&2; return 1; }
@@ -477,6 +479,22 @@ check "end of input is reported" "end" "$eof"
     } | run_app
     check "an interrupted action is logged" "1" "$(grep -c 'ACTION="restart".*RESULT="FAILURE"' "$LOG_FILE")"
     check "Ctrl+C in a confirmation cancels the action" "restart alpha" "$(cat "$TMP/actions")"
+)
+
+(
+    begin
+    : > "$TMP/screen"
+    {
+        wait_screen "Status: Ready."
+        : > "$TMP/stty"    # From now on, the faked systemctl writes the terminal settings there
+        printf 'r'
+        wait_screen "metrics refreshed."
+        printf '\e[C\r'
+        wait_screen "'alpha' restarted."
+        printf 'q'
+    } | run_app
+    check "Ctrl+Z is off in the list and during an action" "2" "$(grep -c 'susp = <undef>' "$TMP/stty")"
+    rm "$TMP/stty"
 )
 
 printf 'All checks passed.\n'

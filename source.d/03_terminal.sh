@@ -25,6 +25,12 @@ _term__cursor_show() {
     tput cnorm 2>/dev/null || printf '\033[?25h' || true
 }
 
+# Read single keys without echo. Ctrl+Z would leave the shell with the screen of the app and
+# no cursor, so it is off as long as the app runs.
+_term__raw_input() {
+    stty -icanon -echo min 1 time 0 susp undef 2>/dev/null || true
+}
+
 # Query terminal size.
 # Inputs: none
 # Outputs: updates STATE_TERM_LINES and STATE_TERM_COLS
@@ -62,7 +68,7 @@ term__enter_tui_mode() {
     _TERM_ALT_SCREEN_ACTIVE=1
 
     # Non-Canonical Terminal Input: Preserve newline translation
-    stty -icanon -echo min 1 time 0 2>/dev/null || true
+    _term__raw_input
 
     term__refresh_size
 }
@@ -75,7 +81,7 @@ term__with_cooked_terminal() {
     local restore_stderr=0
     if [[ -t 0 && -t 1 ]]; then
         if [[ -n "$_TERM_ORIG_STTY" ]]; then
-            stty "$_TERM_ORIG_STTY" 2>/dev/null || stty icanon echo 2>/dev/null || true
+            stty "$_TERM_ORIG_STTY" susp undef 2>/dev/null || stty icanon echo 2>/dev/null || true
         else
             stty icanon echo 2>/dev/null || true
         fi
@@ -101,7 +107,7 @@ term__with_cooked_terminal() {
     fi
 
     if [[ -t 0 && -t 1 ]]; then
-        stty -icanon -echo min 1 time 0 2>/dev/null || true
+        _term__raw_input
         _term__cursor_hide
         # Drop keys pressed while the command ran. An extra [Enter] would repeat the action.
         while IFS= read -rsn1 -t 0.01 _; do :; done
