@@ -15,6 +15,7 @@ export TMP
 export UNITS="alpha beta gamma delta"
 export MEMORY="[not set]"  # MemoryCurrent of every service
 export ACTIVE=active       # ActiveState of every service
+export STARTUP=enabled      # Answer of is-enabled for every service
 export ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
@@ -48,6 +49,7 @@ systemctl() {
         *)
             printf '%s\n' "$*" >> "$TMP/actions"
             [[ ! -e "$TMP/block" ]] || read -r < "$TMP/block"    # Waits until the test writes to the pipe
+            [[ "$1" != is-enabled ]] || printf '%s\n' "$STARTUP"
             [[ -z "$ACTION_ERROR" ]] || { printf '%s\nmore details\n' "$ACTION_ERROR" >&2; return 1; }
             ;;
     esac
@@ -265,6 +267,10 @@ check "end of input is reported" "end" "$eof"
     check "past tense of enable" "Status: Success: 'alpha' enabled." "$STATE_CURRENT_STATUS"
     modals__execute_service_action alpha restart > /dev/null
     check "past tense of restart" "Status: Success: 'alpha' restarted." "$STATE_CURRENT_STATUS"
+    STARTUP=static
+    modals__execute_service_action alpha enable > /dev/null
+    check "enabling a service without install settings is a failure" "Status: Error: 'alpha' has no install settings, so it cannot be enabled." "$STATE_CURRENT_STATUS"
+    check "and is logged as one" "1" "$(grep -c 'ACTION="enable".*RESULT="FAILURE"' "$LOG_FILE")"
     ACTION_ERROR="Unit alpha.service is masked."
     modals__execute_service_action alpha start > /dev/null
     check "failed action shows the reason" "Status: Error: Unit alpha.service is masked." "$STATE_CURRENT_STATUS"

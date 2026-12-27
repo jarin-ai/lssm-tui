@@ -71,6 +71,12 @@ _modals__do_systemctl_action() {
         _mdsa_output=$(systemctl "$action" "$svc" 2>&1)
     else
         _mdsa_output=$(sudo systemctl "$action" "$svc" 2>&1)
+    fi || return $?
+
+    # systemctl enable returns 0 also when the service has no install settings and nothing changed
+    if [[ "$action" == "enable" && "$(systemctl is-enabled "$svc" 2>/dev/null)" == "static" ]]; then
+        _mdsa_output="'${svc}' has no install settings, so it cannot be enabled."
+        return 1
     fi
 }
 
