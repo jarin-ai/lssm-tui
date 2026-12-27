@@ -19,7 +19,7 @@ getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
 sudo() { "$@"; }
 # shellcheck disable=SC2032  # sudo is faked too, so it can call this function
 systemctl() {
-    local arg=""
+    local arg="" options=1
     case "$1" in
         list-unit-files)
             printf '%s.service enabled enabled\n' "${UNITS[@]}"
@@ -27,7 +27,14 @@ systemctl() {
         show)
             shift
             for arg in "$@"; do
-                [[ "$arg" == --* ]] && continue
+                if (( options == 1 )); then
+                    [[ "$arg" != -- ]] || options=0
+                    case "$arg" in
+                        --|--property=*|--no-pager) continue ;;
+                        -*) return 1 ;;
+                    esac
+                fi
+                [[ "$arg" != *@ ]] || return 1    # Like the real one, stops at a template name
                 if [[ "$arg" == alpha-alias ]]; then
                     printf 'Names=alpha.service alpha-alias.service\n'
                     arg="alpha"
@@ -174,6 +181,14 @@ check "end of input is reported" "end" "$eof"
     data__load_services
     data__refresh
     check "a service pinned by its alias shows its state" "active" "${STATE_SVC_ACTIVE[alpha-alias]}"
+)
+
+(
+    begin
+    printf '%s\n' --bogus getty@ > "$CONFIG_FILE"
+    data__load_services
+    data__refresh
+    check "a pinned name systemd refuses does not hide other services" "active" "${STATE_SVC_ACTIVE[alpha]}"
 )
 
 (

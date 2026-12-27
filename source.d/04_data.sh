@@ -279,7 +279,13 @@ data__refresh() {
         STATE_MEM_USAGE["$s"]="0.0"
     done
 
-    if (( ${#all_query[@]} > 0 )); then
+    # A template such as "getty@" has no state, and systemctl show stops at it
+    local -a show_query=()
+    for s in "${all_query[@]+"${all_query[@]}"}"; do
+        [[ "$s" == *@ || "$s" == *@.* ]] || show_query+=("$s")
+    done
+
+    if (( ${#show_query[@]} > 0 )); then
         local -A block_props=()
         local line="" k="" v=""
 
@@ -296,8 +302,8 @@ data__refresh() {
                 # shellcheck disable=SC2034
                 block_props["$k"]="$v"
             fi
-        done < <(systemctl show "${all_query[@]}" \
-            --property=Id,Names,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent 2>/dev/null || true)
+        done < <(systemctl show --property=Id,Names,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
+            -- "${show_query[@]}" 2>/dev/null || true)
         _data__commit_unit_block block_props
 
         local pid_list="" pid="" cpu="" rss=""
