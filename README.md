@@ -98,7 +98,7 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 
 - Linux with `systemd` (`systemctl`, `journalctl`)
 - `bash` 4.3+ (uses associative arrays, namerefs, lowercase expansion, and `printf` time formatting)
-- Standard utilities: `ps`, `stty`, `tput`, `getent`, `realpath`, `mktemp`, `id`, `sort`
+- Standard utilities: `ps`, `stty`, `tput`, `getent`, `realpath`, `mktemp`, `id`, `sort`, `cp`, `mv`
 - `sudo` privileges when executing `start`, `stop`, `restart`, `enable`, or `disable` as a non-root user
 - An interactive terminal (TTY on both stdin and stdout, at least 78 columns by 19 rows)
 
@@ -200,7 +200,7 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
   cleanup=/home/user/scripts/cleanup.sh
   ```
 
-  When the app saves either file, it keeps your comments but moves them to the top. Blank lines are removed.
+  When the app saves either file, it keeps your comments, and lines in `scripts.conf` it cannot read, but moves them to the top. Blank lines are removed.
 
 - **Audit Log (`~/.local/share/service_manager/service_manager.log`):** Records `start`/`stop`/`restart`/`enable`/`disable` actions, service pinning changes, script config updates, script executions, and config resets:
 

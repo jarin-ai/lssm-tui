@@ -81,15 +81,8 @@ data__load_services() {
 # Outputs: writes CONFIG_FILE; if that fails, reloads the saved pins and sets an error status
 # Returns: 0 if saved, 1 otherwise
 _data__save_user_config() {
-    local svc="" config_dir=""
-    util__dirname "$CONFIG_FILE" config_dir
-    mkdir -p "$config_dir" 2>/dev/null || true
-    {
-        for svc in "${_DATA_CONFIG_COMMENTS[@]+"${_DATA_CONFIG_COMMENTS[@]}"}" \
-                   "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
-            printf '%s\n' "$svc"
-        done
-    } 2>/dev/null > "$CONFIG_FILE" || {
+    util__write_lines "$CONFIG_FILE" "${_DATA_CONFIG_COMMENTS[@]+"${_DATA_CONFIG_COMMENTS[@]}"}" \
+        "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}" || {
         _data__load_user_services || true
         state__set_status "Status: Error: Cannot write ${CONFIG_FILE}"
         return 1

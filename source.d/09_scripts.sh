@@ -4,7 +4,7 @@
 # Scripts are stored as name=path in SCRIPTS_CONFIG_FILE.
 # ==============================================================================
 
-_SCRIPTS_CONFIG_COMMENTS=()
+_SCRIPTS_CONFIG_COMMENTS=()    # Also holds lines that are no script entry, so that saving keeps them
 
 # Load script entries from SCRIPTS_CONFIG_FILE and apply current search filter.
 # Inputs: none (reads SCRIPTS_CONFIG_FILE)
@@ -38,12 +38,16 @@ scripts__load() {
             name="${line%%:*}"
             path="${line#*:}"
         else
+            _SCRIPTS_CONFIG_COMMENTS+=("$line")
             continue
         fi
 
         util__trim name
         util__trim path
-        [[ -z "$name" || -z "$path" ]] && continue
+        if [[ -z "$name" || -z "$path" ]]; then
+            _SCRIPTS_CONFIG_COMMENTS+=("$line")
+            continue
+        fi
 
         STATE_SCRIPTS_NAMES+=("$name")
         STATE_SCRIPTS_PATHS+=("$path")
@@ -83,19 +87,12 @@ scripts__filter() {
 # Outputs: writes SCRIPTS_CONFIG_FILE; if that fails, reloads the saved scripts and sets an error status
 # Returns: 0 if saved, 1 otherwise
 _scripts__save() {
-    local config_dir=""
-    util__dirname "$SCRIPTS_CONFIG_FILE" config_dir
-    mkdir -p "$config_dir" 2>/dev/null || true
-
-    local comment="" i=0 total=${#STATE_SCRIPTS_NAMES[@]}
-    {
-        for comment in "${_SCRIPTS_CONFIG_COMMENTS[@]+"${_SCRIPTS_CONFIG_COMMENTS[@]}"}"; do
-            printf '%s\n' "$comment"
-        done
-        for (( i=0; i < total; i++ )); do
-            printf '%s=%s\n' "${STATE_SCRIPTS_NAMES[i]}" "${STATE_SCRIPTS_PATHS[i]}"
-        done
-    } 2>/dev/null > "$SCRIPTS_CONFIG_FILE" || {
+    local -a lines=("${_SCRIPTS_CONFIG_COMMENTS[@]+"${_SCRIPTS_CONFIG_COMMENTS[@]}"}")
+    local i=0
+    for i in "${!STATE_SCRIPTS_NAMES[@]}"; do
+        lines+=("${STATE_SCRIPTS_NAMES[i]}=${STATE_SCRIPTS_PATHS[i]}")
+    done
+    util__write_lines "$SCRIPTS_CONFIG_FILE" "${lines[@]+"${lines[@]}"}" || {
         scripts__load || true
         state__set_status "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}"
         return 1

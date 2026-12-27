@@ -211,6 +211,29 @@ check "end of input is reported" "end" "$eof"
     check "an unreadable scripts.conf is not overwritten" "job=/opt/1.sh" "$(cat "$SCRIPTS_CONFIG_FILE")"
 )
 
+(
+    begin
+    printf 'one=/opt/1.sh\n' > "$CONFIG_DIR/real.conf"
+    chmod 640 "$CONFIG_DIR/real.conf"
+    ln -s real.conf "$SCRIPTS_CONFIG_FILE"
+    scripts__add_to_config two /opt/2.sh
+    check "a symlinked config file stays a symlink" "real.conf" "$(readlink "$SCRIPTS_CONFIG_FILE")"
+    check "saving keeps the file permissions" "640" "$(stat -c %a "$CONFIG_DIR/real.conf")"
+    # A file size limit stops the write halfway, like a full disk
+    printf -v long '%05000d' 0
+    status=$(trap '' XFSZ; ulimit -f 1; scripts__add_to_config big "/opt/$long.sh"; echo "$STATE_CURRENT_STATUS")
+    check "a failed save is reported" "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}" "$status"
+    check "a failed save keeps the old file" $'one=/opt/1.sh\ntwo=/opt/2.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+    check "a failed save leaves no temporary file" "real.conf scripts.conf" "$(cd "$CONFIG_DIR" && echo *)"
+)
+
+(
+    begin
+    printf 'one=/opt/1.sh\n/opt/noname.sh\nempty=\n' > "$SCRIPTS_CONFIG_FILE"
+    scripts__add_to_config two /opt/2.sh
+    check "lines in scripts.conf that cannot be used are kept" $'/opt/noname.sh\nempty=\none=/opt/1.sh\ntwo=/opt/2.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+)
+
 # --- Cursor ---
 (
     begin

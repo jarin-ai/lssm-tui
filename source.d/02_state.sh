@@ -83,6 +83,35 @@ util__pad() {
     printf -v _up_out '%s%*s' "$_up_text" "$(( $3 - ${#_up_text} ))" ""
 }
 
+# Replace a file with the given lines, creating its folder if needed. The new content is
+# written next to the file and then renamed, so a failed write leaves the old file intact.
+# Inputs: $1=file path, $2...=lines
+# Outputs: writes the file; a symlink stays and its target is replaced
+# Returns: 0 if written, 1 otherwise
+util__write_lines() {
+    local file="" dir="" tmp=""
+    file=$(realpath -m -- "$1" 2>/dev/null) || return 1
+    shift
+    util__dirname "$file" dir
+    mkdir -p -- "$dir" 2>/dev/null || true
+    [[ ! -d "$file" ]] || return 1
+    [[ ! -e "$file" || -w "$file" ]] || return 1
+
+    tmp="${file}.tmp.$$"
+    if [[ ! -w "$dir" ]]; then
+        tmp="$file"    # No new file can be created here, so the only way is to write in place
+    elif [[ -e "$file" ]]; then
+        cp -p -- "$file" "$tmp" 2>/dev/null || { rm -f -- "$tmp"; return 1; }    # Keeps owner and permissions
+    fi
+
+    if (( $# == 0 )); then
+        : 2>/dev/null > "$tmp"
+    else
+        printf '%s\n' "$@" 2>/dev/null > "$tmp"
+    fi || { [[ "$tmp" == "$file" ]] || rm -f -- "$tmp"; return 1; }
+    [[ "$tmp" == "$file" ]] || mv -f -- "$tmp" "$file" 2>/dev/null || { rm -f -- "$tmp"; return 1; }
+}
+
 # Under sudo, give a root-owned file and its folders in the user's home back to the user.
 # Without this, a later run without sudo could not write them.
 # Inputs: $1=file path
