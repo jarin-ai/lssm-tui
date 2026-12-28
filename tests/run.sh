@@ -18,6 +18,7 @@ export ACTIVE=active       # ActiveState of every service
 export STARTUP=enabled      # Answer of is-enabled for every service
 export LIST_ERROR=""        # When set, listing the services fails with this text
 export SHOW_ERROR=""        # When set, reading the state of the services fails with this text
+export ACTION_WARNING=""    # Printed by every service action that works
 export ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
@@ -62,6 +63,7 @@ systemctl() {
             [[ ! -e "$TMP/block" ]] || read -r < "$TMP/block"    # Waits until the test writes to the pipe
             [[ "$1" != is-enabled ]] || printf '%s\n' "$STARTUP"
             [[ -z "$ACTION_ERROR" ]] || { printf '%s\nmore details\n' "$ACTION_ERROR" >&2; return 1; }
+            [[ -z "$ACTION_WARNING" ]] || printf '%s\n' "$ACTION_WARNING" >&2
             ;;
     esac
 }
@@ -442,6 +444,16 @@ fi
     ACTION_ERROR=$'Warning: The unit file changed on disk.\nJob for alpha.service failed.'
     modals__execute_service_action alpha start > /dev/null
     check "a warning does not hide the reason" "Status: Error: Job for alpha.service failed." "$STATE_CURRENT_STATUS"
+)
+
+(
+    begin
+    ACTION_WARNING=$'Stopping \'alpha.service\', but its triggering units are still active:\nalpha.socket\nalpha.path'
+    modals__execute_service_action alpha stop <<< y > /dev/null
+    check "units that can start a stopped service again are shown" "Status: Success: 'alpha' stopped, but can be started by: alpha.socket alpha.path" "$STATE_CURRENT_STATUS"
+    ACTION_WARNING="Warning: The unit file changed on disk."
+    modals__execute_service_action alpha stop <<< y > /dev/null
+    check "other output of a stop is not taken for units" "Status: Success: 'alpha' stopped." "$STATE_CURRENT_STATUS"
 )
 
 (

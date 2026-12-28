@@ -105,6 +105,11 @@ modals__execute_service_action() {
             past_part="stopped"
         fi
         status="Status: Success: '${svc}' ${past_part}."
+        # "Stopping 'x.service', but its triggering units are still active:", then one unit per line
+        if [[ "$action" == "stop" && "$err_out" == *:$'\n'* ]]; then
+            local units="${err_out#*:$'\n'}"
+            status="Status: Success: '${svc}' stopped, but can be started by: ${units//$'\n'/ }"
+        fi
         level=ok
         audit__log "$action" "$svc" "SUCCESS" "Executed ${action} on ${svc}"
     else
