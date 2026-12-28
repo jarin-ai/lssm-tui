@@ -173,16 +173,11 @@ data__filter_services() {
     STATE_VISIBLE_SERVICES=()
     STATE_PINNED_COUNT=0
 
-    local query_lower="${STATE_SEARCH_QUERY,,}"
-    local s="" desc=""
+    local s=""
 
     # --- Pinned section ---
     for s in "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
-        if [[ -n "$query_lower" ]]; then
-            desc="${STATE_SVC_DESC[$s]:-}"
-            [[ "${s,,}" == *"$query_lower"* || "${desc,,}" == *"$query_lower"* ]] || continue
-        fi
-        # shellcheck disable=SC2034
+        state__matches_search "$s" "${STATE_SVC_DESC[$s]:-}" || continue
         STATE_VISIBLE_SERVICES+=("$s")
         STATE_PINNED_COUNT=$(( STATE_PINNED_COUNT + 1 ))
     done
@@ -190,28 +185,11 @@ data__filter_services() {
     # --- System section (exclude pinned) ---
     for s in "${STATE_SYSCTRL_SERVICES[@]+"${STATE_SYSCTRL_SERVICES[@]}"}"; do
         data__is_pinned "$s" && continue
-        if [[ -n "$query_lower" ]]; then
-            desc="${STATE_SVC_DESC[$s]:-}"
-            [[ "${s,,}" == *"$query_lower"* || "${desc,,}" == *"$query_lower"* ]] || continue
-        fi
-        # shellcheck disable=SC2034
+        state__matches_search "$s" "${STATE_SVC_DESC[$s]:-}" || continue
         STATE_VISIBLE_SERVICES+=("$s")
     done
 
-    local i=0
-    for i in "${!STATE_VISIBLE_SERVICES[@]}"; do
-        if [[ "${STATE_VISIBLE_SERVICES[i]}" == "$selected" ]]; then
-            STATE_SELECTED_ROW=$i
-            break
-        fi
-    done
-
-    local visible_count=${#STATE_VISIBLE_SERVICES[@]}
-    if (( visible_count == 0 )); then
-        STATE_SELECTED_ROW=0
-    elif (( STATE_SELECTED_ROW >= visible_count )); then
-        STATE_SELECTED_ROW=$(( visible_count - 1 ))
-    fi
+    util__keep_selection STATE_SELECTED_ROW STATE_VISIBLE_SERVICES "$selected"
 }
 
 # Format KiB as MB with one decimal place.

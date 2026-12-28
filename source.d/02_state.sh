@@ -167,6 +167,39 @@ util__scroll_to() {
     fi
 }
 
+# Keep the cursor on the same item after its list changed, or at least inside the list.
+# Inputs: $1=nameref to row, $2=nameref to list, $3=item that was selected before the change
+# Outputs: modifies the referenced row in place
+# Returns: 0
+util__keep_selection() {
+    local -n _uk_row="$1"
+    local -n _uk_list="$2"
+
+    local _uk_i=0
+    for _uk_i in "${!_uk_list[@]}"; do
+        if [[ "${_uk_list[_uk_i]}" == "$3" ]]; then
+            _uk_row=$_uk_i
+            return 0
+        fi
+    done
+
+    if (( _uk_row >= ${#_uk_list[@]} )); then
+        _uk_row=$(( ${#_uk_list[@]} > 0 ? ${#_uk_list[@]} - 1 : 0 ))
+    fi
+}
+
+# Return 0 if any of the texts contains the search query (case-insensitive), 1 otherwise.
+# Inputs: $@=texts (reads STATE_SEARCH_QUERY, an empty one matches everything)
+# Outputs: none
+# Returns: 0 if a text matches, 1 otherwise
+state__matches_search() {
+    local text=""
+    for text in "$@"; do
+        [[ "${text,,}" != *"${STATE_SEARCH_QUERY,,}"* ]] || return 0
+    done
+    return 1
+}
+
 # Set the bottom status bar message.
 # Inputs: $1=status text, $2=level: info, ok or error (optional, defaults to info)
 # Outputs: updates STATE_CURRENT_STATUS and STATE_STATUS_LEVEL

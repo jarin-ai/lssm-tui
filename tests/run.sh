@@ -270,6 +270,19 @@ check "end of input is reported" "end" "$eof"
 
 (
     begin
+    printf 'one=/opt/1.sh\ntwo=/opt/2.sh\nthree=/opt/3.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    STATE_SEARCH_QUERY="2.sh"
+    scripts__load
+    STATE_SEARCH_QUERY=""
+    scripts__filter
+    check "cursor stays on the same script after a search" "1" "$STATE_SCRIPTS_ROW"
+    STATE_SEARCH_QUERY="nothing"
+    scripts__filter
+    check "cursor is on the first row of an empty list" "0" "$STATE_SCRIPTS_ROW"
+)
+
+(
+    begin
     for key in a $'\x15' ' ' č; do
         _sm__handle_search_key "$key"
     done

@@ -59,28 +59,19 @@ scripts__load() {
 
 # Filter STATE_SCRIPTS_NAMES/PATHS by STATE_SEARCH_QUERY into STATE_VISIBLE_SCRIPTS.
 # Inputs: none (reads STATE_SEARCH_QUERY, STATE_SCRIPTS_NAMES, STATE_SCRIPTS_PATHS)
-# Outputs: updates STATE_VISIBLE_SCRIPTS and clamps STATE_SCRIPTS_ROW
+# Outputs: updates STATE_VISIBLE_SCRIPTS and STATE_SCRIPTS_ROW
 # Returns: 0
 scripts__filter() {
+    local selected="${STATE_VISIBLE_SCRIPTS[STATE_SCRIPTS_ROW]:-}"
     STATE_VISIBLE_SCRIPTS=()
-    local query_lower="${STATE_SEARCH_QUERY,,}"
-    local i=0 n="" p="" total=${#STATE_SCRIPTS_NAMES[@]}
 
-    for (( i=0; i < total; i++ )); do
-        n="${STATE_SCRIPTS_NAMES[i]}"
-        p="${STATE_SCRIPTS_PATHS[i]}"
-        if [[ -n "$query_lower" ]]; then
-            [[ "${n,,}" == *"$query_lower"* || "${p,,}" == *"$query_lower"* ]] || continue
-        fi
+    local i=0
+    for i in "${!STATE_SCRIPTS_NAMES[@]}"; do
+        state__matches_search "${STATE_SCRIPTS_NAMES[i]}" "${STATE_SCRIPTS_PATHS[i]}" || continue
         STATE_VISIBLE_SCRIPTS+=("$i")
     done
 
-    local visible_count=${#STATE_VISIBLE_SCRIPTS[@]}
-    if (( visible_count == 0 )); then
-        STATE_SCRIPTS_ROW=0
-    elif (( STATE_SCRIPTS_ROW >= visible_count )); then
-        STATE_SCRIPTS_ROW=$(( visible_count - 1 ))
-    fi
+    util__keep_selection STATE_SCRIPTS_ROW STATE_VISIBLE_SCRIPTS "$selected"
 }
 
 # Persist STATE_SCRIPTS_NAMES and STATE_SCRIPTS_PATHS to SCRIPTS_CONFIG_FILE, with the comments of the loaded file on top.
