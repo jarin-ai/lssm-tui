@@ -36,7 +36,7 @@ _sm__install_traps() {
     trap 'exit 143' TERM
     trap 'exit 129' HUP
     # Only a flag: drawing from the trap would break a frame that is just being drawn
-    trap '_INPUT_RESIZED=1' WINCH
+    trap 'INPUT_RESIZED=1' WINCH
 }
 
 # Text is cut and padded by characters. Without a UTF-8 locale Bash counts bytes, which breaks the
@@ -48,11 +48,11 @@ _sm__use_utf8() {
 
 # Move the focus to the action bar, on the button of the current view.
 _sm__focus_action_bar() {
-    STATE_FOCUS_AREA="system"
+    STATE_FOCUS_AREA="action_bar"
     if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-        STATE_SYS_BTN=$BTN_SCRIPTS
+        STATE_ACTION_BAR_BTN=$BTN_SCRIPTS
     else
-        STATE_SYS_BTN=$BTN_SERVICES
+        STATE_ACTION_BAR_BTN=$BTN_SERVICES
     fi
 }
 
@@ -79,8 +79,8 @@ _sm__switch_view() {
 _sm__open_help_view() {
     STATE_HELP_MODE=1
     STATE_HELP_SCROLL_OFFSET=0
-    STATE_SYS_BTN=$BTN_HELP
-    STATE_FOCUS_AREA="system"
+    STATE_ACTION_BAR_BTN=$BTN_HELP
+    STATE_FOCUS_AREA="action_bar"
 }
 
 _sm__handle_search_key() {
@@ -90,7 +90,7 @@ _sm__handle_search_key() {
         ENTER|TAB)
             STATE_SEARCH_MODE=0
             if state__is_current_list_empty; then
-                STATE_FOCUS_AREA="system"
+                STATE_FOCUS_AREA="action_bar"
             else
                 STATE_FOCUS_AREA="list"
             fi
@@ -128,13 +128,13 @@ _sm__handle_help_key() {
             STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET + 1 ))
             ;;
         LEFT)
-            if (( STATE_SYS_BTN > BTN_SERVICES )); then
-                STATE_SYS_BTN=$(( STATE_SYS_BTN == BTN_CLEAR ? BTN_SCRIPTS : STATE_SYS_BTN - 1 ))
+            if (( STATE_ACTION_BAR_BTN > BTN_SERVICES )); then
+                STATE_ACTION_BAR_BTN=$(( STATE_ACTION_BAR_BTN == BTN_CLEAR ? BTN_SCRIPTS : STATE_ACTION_BAR_BTN - 1 ))
             fi
             ;;
         RIGHT)
-            if (( STATE_SYS_BTN < BTN_HELP )); then
-                STATE_SYS_BTN=$(( STATE_SYS_BTN == BTN_SCRIPTS ? BTN_CLEAR : STATE_SYS_BTN + 1 ))
+            if (( STATE_ACTION_BAR_BTN < BTN_HELP )); then
+                STATE_ACTION_BAR_BTN=$(( STATE_ACTION_BAR_BTN == BTN_SCRIPTS ? BTN_CLEAR : STATE_ACTION_BAR_BTN + 1 ))
             fi
             ;;
         ENTER)
@@ -145,8 +145,8 @@ _sm__handle_help_key() {
 }
 
 _sm__execute_enter_action() {
-    if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-        case "$STATE_SYS_BTN" in
+    if [[ "$STATE_FOCUS_AREA" == "action_bar" ]]; then
+        case "$STATE_ACTION_BAR_BTN" in
             "$BTN_SERVICES") _sm__switch_view "services" ;;
             "$BTN_SCRIPTS") _sm__switch_view "scripts" ;;
             "$BTN_SEARCH") STATE_SEARCH_MODE=1 ;;
@@ -222,7 +222,7 @@ _sm__handle_nav_key() {
             ;;
         f|F)
             STATE_SEARCH_MODE=1
-            STATE_FOCUS_AREA="system"
+            STATE_FOCUS_AREA="action_bar"
             ;;
         ESC)
             if [[ -n "$STATE_SEARCH_QUERY" ]]; then
@@ -235,7 +235,7 @@ _sm__handle_nav_key() {
             ;;
         TAB)
             if [[ "$STATE_FOCUS_AREA" == "list" ]]; then
-                STATE_FOCUS_AREA="system"
+                STATE_FOCUS_AREA="action_bar"
             elif (( count > 0 )); then
                 STATE_FOCUS_AREA="list"
             fi
@@ -262,7 +262,7 @@ _sm__handle_nav_key() {
             fi
             ;;
         DOWN)
-            if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
+            if [[ "$STATE_FOCUS_AREA" == "action_bar" ]]; then
                 if (( count > 0 )); then
                     STATE_FOCUS_AREA="list"
                 fi
@@ -274,18 +274,18 @@ _sm__handle_nav_key() {
             _sm__focus_action_bar
             ;;
         LEFT)
-            if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-                if (( STATE_SYS_BTN > BTN_SERVICES )); then
-                    STATE_SYS_BTN=$(( STATE_SYS_BTN - 1 ))
+            if [[ "$STATE_FOCUS_AREA" == "action_bar" ]]; then
+                if (( STATE_ACTION_BAR_BTN > BTN_SERVICES )); then
+                    STATE_ACTION_BAR_BTN=$(( STATE_ACTION_BAR_BTN - 1 ))
                 fi
             elif [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( STATE_SELECTED_BTN > 0 )); then
                 STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN - 1 ))
             fi
             ;;
         RIGHT)
-            if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-                if (( STATE_SYS_BTN < BTN_HELP )); then
-                    STATE_SYS_BTN=$(( STATE_SYS_BTN + 1 ))
+            if [[ "$STATE_FOCUS_AREA" == "action_bar" ]]; then
+                if (( STATE_ACTION_BAR_BTN < BTN_HELP )); then
+                    STATE_ACTION_BAR_BTN=$(( STATE_ACTION_BAR_BTN + 1 ))
                 fi
             elif [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( STATE_SELECTED_BTN < 2 )); then
                 STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN + 1 ))
@@ -346,9 +346,9 @@ main() {
     _sm__use_utf8
 
     constants__init_paths \
-        "$_CLI_OVERRIDE_CONFIG_FILE" \
-        "$_CLI_OVERRIDE_LOG_FILE" \
-        "$_CLI_OVERRIDE_SCRIPTS_CONFIG"
+        "$CLI_OVERRIDE_CONFIG_FILE" \
+        "$CLI_OVERRIDE_LOG_FILE" \
+        "$CLI_OVERRIDE_SCRIPTS_CONFIG"
 
     _sm__install_traps
 

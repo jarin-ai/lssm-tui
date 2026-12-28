@@ -81,7 +81,7 @@ actions__execute_service_action() {
 # Returns: 0
 actions__clear_config_logs() {
     local what="Config and log files"
-    if (( _CLI_NO_LOG == 1 )); then
+    if (( CLI_NO_LOG == 1 )); then
         what="Config files"
     fi
 
@@ -91,7 +91,7 @@ actions__clear_config_logs() {
     fi
 
     local -a files=("$CONFIG_FILE" "$SCRIPTS_CONFIG_FILE")
-    if (( _CLI_NO_LOG == 0 )); then
+    if (( CLI_NO_LOG == 0 )); then
         files+=("$LOG_FILE")
     fi
 

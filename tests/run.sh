@@ -566,7 +566,7 @@ fi
         _sm__handle_help_key "$key" > /dev/null
         check "$key closes help" "0" "$STATE_HELP_MODE"
     done
-    _CLI_NO_LOG=1
+    CLI_NO_LOG=1
     mkdir -p "${LOG_FILE%/*}"
     touch "$LOG_FILE"
     actions__clear_config_logs <<< y > /dev/null

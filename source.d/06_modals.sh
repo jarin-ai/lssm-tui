@@ -46,7 +46,7 @@ _modals__do_view() {
 # Outputs: log viewer modal on stdout
 # Returns: 0
 modals__show_logs() {
-    term__with_cooked_terminal _modals__do_view "Journalctl Audit Logs: $1 (Last 30 lines)" \
+    term__with_cooked_terminal _modals__do_view "Journalctl Logs: $1 (Last 30 lines)" \
         journalctl -u "$1" -n 30 --no-pager
 }
 

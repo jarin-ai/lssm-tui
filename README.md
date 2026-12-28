@@ -79,11 +79,11 @@ Interactive Bash Terminal User Interface (TUI) (`service_manager.sh`) for monito
 │  Actions:  [services]  [scripts]  [search]  [clear]  [help]                │
 ├────────────────────────────────────────────────────────────────────────────┤
 │  KEYBINDING    ACTION / DESCRIPTION                                        │
-│  [↑ / ↓]       Navigate rows or switch to system action bar                │
+│  [↑ / ↓]       Navigate rows or switch to action bar                       │
 │  [Home / End]  Jump to first / last item in the current list               │
 │  [← / →]       Navigate action buttons across highlighted row              │
-│  [Tab]         Toggle focus between list and system action bar             │
-│  [p / P]       Jump directly to top system action bar                      │
+│  [Tab]         Toggle focus between list and action bar                    │
+│  [p / P]       Jump directly to top action bar                             │
 │  [Enter]       Execute highlighted action (service action or script)       │
 ├────────────────────────────────────────────────────────────────────────────┤
 │  Information: Keybinding Cheat Sheet (Lines 1-6 of 18)                     │
@@ -158,9 +158,9 @@ Examples:
 | --- | --- |
 | `Up` / `Down` | Navigate list rows, scroll the cheat sheet, or move between the list and top action bar |
 | `Home` / `End` | Jump to the first or last item in the current list |
-| `Left` / `Right` | Select action button (`[start/stop]`, `[restart]`, `[enable/disable]`, or top bar buttons) |
+| `Left` / `Right` | Select action button (`[start/stop]`, `[restart]`, `[enable/disable]`, or action bar buttons) |
 | `Tab` | Toggle focus between the list and top action bar |
-| `p` / `P` | Jump directly to the top system action bar |
+| `p` / `P` | Jump directly to the top action bar |
 | `Enter` | Execute highlighted service/bar action or run selected script |
 | `s` / `S` | Toggle between Services view and User Scripts view |
 | `a` / `A` | Pin selected service (Services view) or open prompt to add/update a script (Scripts view) |

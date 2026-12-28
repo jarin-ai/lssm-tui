@@ -8,7 +8,7 @@
 # Outputs: sets an error status if it cannot be written
 # Returns: 0
 audit__check_log() {
-    if (( _CLI_NO_LOG == 1 )); then
+    if (( CLI_NO_LOG == 1 )); then
         return 0
     fi
 
@@ -31,7 +31,7 @@ audit__log() {
     fields=("${fields[@]//\\/\\\\}")
     fields=("${fields[@]//\"/\\\"}")
 
-    if (( _CLI_NO_LOG == 1 )); then
+    if (( CLI_NO_LOG == 1 )); then
         return 0
     fi
 

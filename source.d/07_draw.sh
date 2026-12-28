@@ -4,11 +4,11 @@
 # ==============================================================================
 
 readonly DRAW_CHEAT_LINES=(
-    "  [↑ / ↓]       Navigate rows or switch to system action bar"
+    "  [↑ / ↓]       Navigate rows or switch to action bar"
     "  [Home / End]  Jump to first / last item in the current list"
     "  [← / →]       Navigate action buttons across highlighted row"
-    "  [Tab]         Toggle focus between list and system action bar"
-    "  [p / P]       Jump directly to top system action bar"
+    "  [Tab]         Toggle focus between list and action bar"
+    "  [p / P]       Jump directly to top action bar"
     "  [Enter]       Execute highlighted action (service action or script)"
     "  [s / S]       Toggle between Services view and User Scripts view"
     "  [a / A]       Add script to config (scripts) / pin service (services)"
@@ -28,7 +28,7 @@ readonly DRAW_CHEAT_LINES=(
 # Inputs: $1=nameref to output string
 # Outputs: sets referenced variable
 # Returns: 0
-draw__get_hint_text() {
+_draw__get_hint_text() {
     local -n _dght_out="$1"
 
     if (( STATE_SEARCH_MODE == 1 )); then
@@ -36,13 +36,13 @@ draw__get_hint_text() {
         return 0
     fi
 
-    if (( STATE_HELP_MODE == 1 && STATE_SYS_BTN == BTN_HELP )); then
+    if (( STATE_HELP_MODE == 1 && STATE_ACTION_BAR_BTN == BTN_HELP )); then
         _dght_out="Press [ESC] or [h] to close help. [↑ / ↓] scroll."
         return 0
     fi
 
-    if [[ "$STATE_FOCUS_AREA" == "system" ]] || (( STATE_HELP_MODE == 1 )); then
-        case "$STATE_SYS_BTN" in
+    if [[ "$STATE_FOCUS_AREA" == "action_bar" ]] || (( STATE_HELP_MODE == 1 )); then
+        case "$STATE_ACTION_BAR_BTN" in
             "$BTN_SERVICES") _dght_out="Press [Enter] to switch to services view." ;;
             "$BTN_SCRIPTS") _dght_out="Press [Enter] to switch to user scripts view (or press 's')." ;;
             "$BTN_SEARCH") _dght_out="Press [Enter] to enter Search Mode (or press 'f')." ;;
@@ -263,9 +263,9 @@ _draw__action_bar() {
         local -a styles=()
         local i=0 plain="  Actions:" colored="  Actions:"
 
-        if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
+        if [[ "$STATE_FOCUS_AREA" == "action_bar" ]]; then
             styles=("$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY" "$COLOR_PRIMARY")
-            styles[STATE_SYS_BTN]="$COLOR_HIGHLIGHT"
+            styles[STATE_ACTION_BAR_BTN]="$COLOR_HIGHLIGHT"
         else
             styles=("$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT")
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
@@ -382,7 +382,7 @@ draw__ui() {
 
     # 5. Hint Area
     local hint_body=""
-    draw__get_hint_text hint_body
+    _draw__get_hint_text hint_body
     ui__print_box_line "  Hint: ${hint_body}" "$COLOR_MUTED"
 
     ui__print_box_divider

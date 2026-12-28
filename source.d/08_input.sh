@@ -3,7 +3,7 @@
 # KEYBOARD INPUT DECODING & RESIZE HANDLING
 # ==============================================================================
 
-_INPUT_RESIZED=0    # Set by the WINCH trap
+INPUT_RESIZED=0    # Set by the WINCH trap
 readonly _INPUT_SEQ_TIMEOUT=0.2    # Longest pause inside one key sequence, a slow SSH line can split it
 
 # Read and decode a single key or ANSI escape sequence into a nameref variable.
@@ -17,8 +17,8 @@ input__read_key() {
     # read returns more than 128 on a timeout, and 1 at end of input.
     local _irk_rc=1
     while (( _irk_rc != 0 )); do
-        if (( _INPUT_RESIZED == 1 )); then
-            _INPUT_RESIZED=0
+        if (( INPUT_RESIZED == 1 )); then
+            INPUT_RESIZED=0
             _irk_out="RESIZE"
             return 0
         fi

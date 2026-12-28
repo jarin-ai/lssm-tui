@@ -24,8 +24,8 @@ STATE_SCRIPTS_ROW=0              # Selected row in scripts view
 STATE_SCRIPTS_SCROLL_OFFSET=0    # Viewport scrolling offset for scripts
 
 # --- UI Navigation & Viewport State ---
-STATE_FOCUS_AREA="list"      # "list" or "system" (the action bar)
-STATE_SYS_BTN=0                  # Selected action bar button, one of BTN_*
+STATE_FOCUS_AREA="list"      # "list" or "action_bar" (the action bar)
+STATE_ACTION_BAR_BTN=0                  # Selected action bar button, one of BTN_*
 STATE_SERVICES_ROW=0             # Index within STATE_VISIBLE_SERVICES
 STATE_SELECTED_BTN=0             # 0: [action1], 1: [restart], 2: [action2]
 STATE_SERVICES_SCROLL_OFFSET=0            # Viewport scrolling offset
