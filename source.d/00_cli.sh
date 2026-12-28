@@ -72,11 +72,6 @@ cli__parse() {
     local prog_name="$1"
     shift
 
-    _CLI_NO_LOG=0
-    _CLI_OVERRIDE_CONFIG_FILE=""
-    _CLI_OVERRIDE_LOG_FILE=""
-    _CLI_OVERRIDE_SCRIPTS_CONFIG=""
-
     while (( $# > 0 )); do
         case "$1" in
             --help|-h)

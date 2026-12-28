@@ -151,6 +151,13 @@ check_ignored '\e[3~'      # Delete
 check_ignored '\e[6~'      # PageDown
 check_ignored '\e[15~'     # F5
 check_ignored '\eOP'       # F1
+check_key '\eOA' UP
+check_key '\eOB' DOWN
+check_key '\eOD' LEFT
+check_key '\eOH' HOME
+check_key '\eOF' END
+check_key '\e[D' LEFT
+check_key '\e[1~' HOME
 check_ignored '\ex'        # Alt+x
 check_key '\e\e' ESC       # Esc pressed twice
 check_ignored '\e\e[A'     # Alt+Up in some terminals

@@ -40,7 +40,7 @@ input__read_key() {
             _irk_out="ESC"
             return 0
         fi
-        if [[ "$_irk_seq" == "[" ]]; then
+        if [[ "$_irk_seq" == [[O] ]]; then
             # Read up to the final byte, so the rest of an unknown sequence
             # (e.g. Ctrl+Up = ESC[1;5A) is not taken as typed letters.
             local _irk_code="" _irk_ch=""
@@ -55,20 +55,6 @@ input__read_key() {
                 D) _irk_out="LEFT" ;;
                 H|1~|7~) _irk_out="HOME" ;;
                 F|4~|8~) _irk_out="END" ;;
-                *) _irk_out="IGNORE" ;;
-            esac
-            (( _irk_alt == 0 )) || _irk_out="IGNORE"
-            return 0
-        elif [[ "$_irk_seq" == "O" ]]; then
-            local _irk_code=""
-            IFS= read -rsn1 -t "$_INPUT_SEQ_TIMEOUT" _irk_code || true
-            case "$_irk_code" in
-                A) _irk_out="UP" ;;
-                B) _irk_out="DOWN" ;;
-                C) _irk_out="RIGHT" ;;
-                D) _irk_out="LEFT" ;;
-                H) _irk_out="HOME" ;;
-                F) _irk_out="END" ;;
                 *) _irk_out="IGNORE" ;;
             esac
             (( _irk_alt == 0 )) || _irk_out="IGNORE"
