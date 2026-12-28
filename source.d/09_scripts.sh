@@ -201,7 +201,8 @@ _scripts__prompt_add_modal() {
 
     _spam_in_path="${_spam_in_path/#\~/"$REAL_HOME"}"
     local _spam_resolved=""
-    if _spam_resolved=$(realpath -m "$_spam_in_path" 2>/dev/null); then
+    # -s: keep symlinks, so that "current/deploy.sh" follows later updates
+    if _spam_resolved=$(realpath -ms "$_spam_in_path" 2>/dev/null); then
         _spam_in_path="$_spam_resolved"
     fi
 

@@ -403,6 +403,14 @@ check "end of input is reported" "end" "$eof"
     check "only the selected one of two scripts with the same name is removed" "job=/opt/1.sh" "$(cat "$SCRIPTS_CONFIG_FILE")"
 )
 
+(
+    begin
+    mkdir -p "$TMP/release-1"
+    ln -sfn release-1 "$TMP/current"
+    scripts__add_prompt <<< $'deploy\n~/x/../current/deploy.sh' > /dev/null
+    check "a script added through a symlink keeps that path" "$TMP/current/deploy.sh" "${STATE_SCRIPTS_PATHS[0]}"
+)
+
 # --- Help and texts ---
 (
     begin

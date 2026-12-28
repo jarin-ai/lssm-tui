@@ -193,7 +193,7 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
   docker
   ```
 
-- **User Scripts (`~/.config/service_manager/scripts.conf`):** Stored as `name=path` (also accepts `name:path`; blank lines and `#` comments are ignored). Adding scripts via `a` supports `~` expansion and resolves paths with `realpath -m`. A name must not contain `=` or `:/`, or start with `#`:
+- **User Scripts (`~/.config/service_manager/scripts.conf`):** Stored as `name=path` (also accepts `name:path`; blank lines and `#` comments are ignored). Adding scripts via `a` supports `~` expansion and makes paths absolute with `realpath -ms` (symlinks are kept). A name must not contain `=` or `:/`, or start with `#`:
 
   ```text
   backup=/home/user/scripts/backup.sh
