@@ -47,16 +47,16 @@ Examples:
 EOF
 }
 
-# Validate that an option requiring a path argument received a non-empty value.
+# Validate that an option requiring a path argument received a value that is not another option.
 # Inputs: $1=option flag, $2=argument value (may be empty), $3=program name
 # Outputs: error message on stderr when invalid
-# Returns: 0 if valid, 1 if missing/empty
+# Returns: 0 if valid, 1 if missing, empty or an option
 _cli__require_path_arg() {
     local opt_name="$1"
     local opt_val="$2"
     local prog_name="$3"
 
-    if [[ -z "$opt_val" ]]; then
+    if [[ -z "$opt_val" || "$opt_val" == -* ]]; then
         printf "Error: %s requires a path argument.\nTry '%s --help' for usage.\n" \
             "$opt_name" "$prog_name" >&2
         return 1

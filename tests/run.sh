@@ -123,6 +123,8 @@ check_ignored() {
 ln -s "$PWD/service_manager.sh" "$TMP/lssm"
 check "starts through a symlink" "Usage: service_manager.sh [OPTIONS]" "$("$TMP/lssm" --help 2>&1 | head -n 1)"
 
+check "an option is not taken as a path" "Error: --config requires a path argument." "$(./service_manager.sh --config --no-log 2>&1 | head -n 1)"
+
 # --- Keys ---
 check_key '\e[A' UP
 check_key '\e[B' DOWN
