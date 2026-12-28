@@ -4,7 +4,20 @@
 # ==============================================================================
 
 declare -A _DATA_PINNED_MAP=()
-_DATA_CONFIG_COMMENTS=()
+_DATA_CONFIG_COMMENTS=()    # Also holds lines that are no service name, so that saving keeps them
+_DATA_INVALID_LINE=""       # First line of CONFIG_FILE that is no service name
+
+# Return 0 if systemctl accepts the name. It stops at the first name it refuses, and the
+# services after that one would show no state. Patterns such as "php*" are refused too.
+# Inputs: $1=service name without .service
+# Outputs: none
+# Returns: 0 if valid, 1 otherwise
+_data__is_valid_name() {
+    local LC_ALL=C    # Plain ASCII ranges, length in bytes
+    # The part after "@" must not be missing: "getty@" is a template. A number alone is a job id.
+    [[ "$1" =~ ^[A-Za-z0-9:_.\\][A-Za-z0-9:_.\\-]*(@[A-Za-z0-9:_@\\-][A-Za-z0-9:_.@\\-]*)?$ ]] \
+        && [[ "$1" == *[!0-9]* ]] && (( ${#1} < 248 ))    # systemd allows 255 with ".service"
+}
 
 # Populate STATE_SYSTEMCTL_SERVICES from systemctl list-unit-files.
 # Inputs: none
@@ -26,6 +39,7 @@ _data__load_systemctl_services() {
         unit_name="${line%% *}"
         [[ "$unit_name" == ?*.service && "$unit_name" != *@* ]] || continue
         unit_name="${unit_name%.service}"
+        _data__is_valid_name "$unit_name" || continue
         STATE_SYSTEMCTL_SERVICES+=("$unit_name")
     done <<< "$units"
 }
@@ -42,12 +56,13 @@ _data__sort_user_services() {
 
 # Populate STATE_USER_SERVICES from CONFIG_FILE in sorted alphabetic order.
 # Inputs: none (reads CONFIG_FILE)
-# Outputs: populates STATE_USER_SERVICES, _DATA_PINNED_MAP and _DATA_CONFIG_COMMENTS
+# Outputs: populates STATE_USER_SERVICES, _DATA_PINNED_MAP, _DATA_CONFIG_COMMENTS and _DATA_INVALID_LINE
 # Returns: 0, or 1 with an error status if the file cannot be read
 _data__load_user_services() {
     STATE_USER_SERVICES=()
     _DATA_PINNED_MAP=()
     _DATA_CONFIG_COMMENTS=()
+    _DATA_INVALID_LINE=""
     if [[ ! -f "$CONFIG_FILE" ]]; then
         return 0
     fi
@@ -62,7 +77,11 @@ _data__load_user_services() {
         [[ "$line" == \#* ]] && _DATA_CONFIG_COMMENTS+=("$line")
         [[ -z "$line" || "$line" == \#* ]] && continue
         svc="${line%.service}"
-        [[ -z "$svc" ]] && continue
+        if ! _data__is_valid_name "$svc"; then
+            _DATA_CONFIG_COMMENTS+=("$line")
+            _DATA_INVALID_LINE="${_DATA_INVALID_LINE:-$line}"
+            continue
+        fi
         if [[ -z "${_DATA_PINNED_MAP[$svc]+set}" ]]; then
             _DATA_PINNED_MAP["$svc"]=1
             STATE_USER_SERVICES+=("$svc")
@@ -75,11 +94,15 @@ _data__load_user_services() {
 # Load both systemd unit list and user pinned services config.
 # Inputs: none
 # Outputs: updates STATE_SYSTEMCTL_SERVICES and STATE_USER_SERVICES
-# Returns: 0, or 1 with an error status if a list could not be loaded
+# Returns: 0, or 1 with an error status if a list could not be loaded or has an invalid name
 data__load_services() {
     local rc=0
     _data__load_systemctl_services || rc=1
     _data__load_user_services || rc=1
+    if [[ -n "$_DATA_INVALID_LINE" ]] && (( rc == 0 )); then
+        state__set_status "Status: Error: Not a service name in ${CONFIG_FILE##*/}: ${_DATA_INVALID_LINE}" error
+        rc=1
+    fi
     return "$rc"
 }
 
@@ -267,13 +290,7 @@ data__refresh() {
         STATE_MEM_USAGE["$s"]="0.0"
     done
 
-    # A template such as "getty@" has no state, and systemctl show stops at it
-    local -a show_query=()
-    for s in "${all_query[@]+"${all_query[@]}"}"; do
-        [[ "$s" == *@ || "$s" == *@.* ]] || show_query+=("$s")
-    done
-
-    if (( ${#show_query[@]} > 0 )); then
+    if (( ${#all_query[@]} > 0 )); then
         local -A block_props=()
         local line="" k="" v=""
 
@@ -291,7 +308,7 @@ data__refresh() {
                 block_props["$k"]="$v"
             fi
         done < <(systemctl show --property=Id,Names,LoadState,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
-            -- "${show_query[@]}" 2>/dev/null || true)
+            -- "${all_query[@]}" 2>/dev/null || true)
         _data__commit_unit_block block_props
 
         local pid_list="" pid="" cpu="" rss=""

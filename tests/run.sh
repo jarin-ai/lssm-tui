@@ -45,7 +45,8 @@ systemctl() {
                     printf 'Id=missing.service\nLoadState=not-found\nActiveState=inactive\nUnitFileState=\nMainPID=0\n\n'
                     continue
                 fi
-                [[ "$arg" != *@ ]] || return 1    # Like the real one, stops at a template name
+                # Like the real one, stops at a template name, a number (a job id) and a name that is too long
+                [[ "$arg" != *@ && "$arg" != @* && "$arg" == *[!0-9]* ]] && (( ${#arg} < 248 )) || return 1
                 if [[ "$arg" == alpha-alias ]]; then
                     printf 'Names=alpha.service alpha-alias.service\n'
                     arg="alpha"
@@ -314,10 +315,19 @@ check "end of input is reported" "end" "$eof"
 
 (
     begin
-    printf '%s\n' --bogus getty@ > "$CONFIG_FILE"
+    printf -v long '%0300d' 0
+    for name in --bogus getty@ foo@.timer @x 1234 "a$long" 'php*' 'nginx # web'; do
+        printf '%s\nbeta\n' "$name" > "$CONFIG_FILE"
+        _sm__handle_nav_key r
+        check "a pinned name systemd refuses does not hide other services: ${name:0:12}" "active" "${STATE_SVC_ACTIVE[alpha]}"
+        check "and is reported" "Status: Error: Not a service name in services.conf: ${name}" "$STATE_CURRENT_STATUS"
+        check "and is not in the list" "beta" "${STATE_USER_SERVICES[*]}"
+    done
+    data__add_to_user_config gamma
+    check "and stays in the file" $'nginx # web\nbeta\ngamma' "$(cat "$CONFIG_FILE")"
+    printf '%s\n' 'snap-a\x2db' user@1000 docker.socket > "$CONFIG_FILE"
     data__load_services
-    data__refresh
-    check "a pinned name systemd refuses does not hide other services" "active" "${STATE_SVC_ACTIVE[alpha]}"
+    check "names with special characters are accepted" 'docker.socket snap-a\x2db user@1000' "${STATE_USER_SERVICES[*]}"
 )
 
 (

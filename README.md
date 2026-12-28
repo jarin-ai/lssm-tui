@@ -185,7 +185,7 @@ Examples:
 
 When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back to `USER`, `id -un`, and then `HOME`) so configuration and log files remain in the invoking user's home directory. Files the app creates there under `sudo` are handed back to that user, so later runs without `sudo` can still write them.
 
-- **Pinned Services (`~/.config/service_manager/services.conf`):** One service unit name per line (blank lines and `#` comments are ignored; `.service` suffixes are stripped):
+- **Pinned Services (`~/.config/service_manager/services.conf`):** One service unit name per line (blank lines and `#` comments are ignored; `.service` suffixes are stripped). A line that is not a service name, such as the template `getty@` or the pattern `php*`, is skipped and reported:
 
   ```text
   # Pinned services
@@ -200,7 +200,7 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
   cleanup=/home/user/scripts/cleanup.sh
   ```
 
-  When the app saves either file, it keeps your comments, and lines in `scripts.conf` it cannot read, but moves them to the top. Blank lines are removed.
+  When the app saves either file, it keeps your comments and the lines it cannot use, but moves them to the top. Blank lines are removed.
 
 - **Audit Log (`~/.local/share/service_manager/service_manager.log`):** Records `start`/`stop`/`restart`/`enable`/`disable` actions, service pinning changes, script config updates, script executions, and config resets:
 
