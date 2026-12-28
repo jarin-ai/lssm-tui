@@ -38,6 +38,13 @@ _sm__install_traps() {
     trap '_INPUT_RESIZED=1' WINCH
 }
 
+# Text is cut and padded by characters. Without a UTF-8 locale Bash counts bytes, which breaks the
+# frame. Not exported, so that scripts started from the app keep the locale of the user.
+_sm__use_utf8() {
+    local probe="─"
+    (( ${#probe} == 1 )) || LC_ALL=C.UTF-8
+}
+
 # Move the focus to the action bar, on the button of the current view.
 _sm__focus_action_bar() {
     STATE_FOCUS_AREA="system"
@@ -352,6 +359,8 @@ main() {
         printf "Error: Standard input/output is not a terminal.\n" >&2
         return 1
     fi
+
+    _sm__use_utf8
 
     constants__init_paths \
         "$_CLI_OVERRIDE_CONFIG_FILE" \

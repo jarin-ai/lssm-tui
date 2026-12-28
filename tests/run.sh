@@ -727,10 +727,21 @@ fi
     mkdir -p "$LOG_FILE"    # A folder in place of the file makes every write fail, even for root
     : > "$TMP/screen"
     {
-        wait_screen "Status: Error: Cannot write the audit log"
+        wait_screen "Status: "
         printf 'q'
-    } | run_app && found="yes"
-    check "a log that cannot be written is reported at the start" "yes" "${found:-no}"
+    } | run_app
+    check "a log that cannot be written is reported at the start" "1" "$(grep -acF "Status: Error: Cannot write the audit log" "$TMP/screen")"
+)
+
+(
+    begin
+    data__add_to_user_config alpha
+    : > "$TMP/screen"
+    {
+        wait_screen "Status: Ready."
+        printf 'q'
+    } | LC_ALL=C run_app
+    check "the layout is complete without a UTF-8 locale" "1" "$(grep -acF "── pinned ──────────────────────────── systemctl ──" "$TMP/screen")"
 )
 
 printf 'All checks passed.\n'
