@@ -313,6 +313,18 @@ fi
 
 (
     begin
+    printf 'one=/opt/1.sh\ntwo=/opt/2.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    _sm__switch_view scripts
+    _sm__handle_nav_key END
+    printf 'zero=/opt/0.sh\none=/opt/1.sh\ntwo=/opt/2.sh\nthree=/opt/3.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    _sm__handle_nav_key r
+    check "cursor stays on the same script after a reload" "2" "$STATE_SCRIPTS_ROW"
+    _sm__handle_nav_key x
+    check "cursor moves to the next script after a removal" "three" "${STATE_SCRIPTS_NAMES[STATE_VISIBLE_SCRIPTS[STATE_SCRIPTS_ROW]]}"
+)
+
+(
+    begin
     for key in a $'\x15' ' ' č; do
         _sm__handle_search_key "$key"
     done

@@ -11,6 +11,13 @@ _SCRIPTS_CONFIG_COMMENTS=()    # Also holds lines that are no script entry, so t
 # Outputs: populates STATE_SCRIPTS_NAMES, STATE_SCRIPTS_PATHS, STATE_VISIBLE_SCRIPTS
 # Returns: 0, or 1 with an error status if the file cannot be read
 scripts__load() {
+    # Indices change when the file changed, so remember the selected script itself
+    local selected_idx="${STATE_VISIBLE_SCRIPTS[STATE_SCRIPTS_ROW]:-}" selected=""
+    if [[ -n "$selected_idx" ]]; then
+        selected="${STATE_SCRIPTS_NAMES[selected_idx]:-}=${STATE_SCRIPTS_PATHS[selected_idx]:-}"
+        selected_idx=""
+    fi
+
     STATE_SCRIPTS_NAMES=()
     STATE_SCRIPTS_PATHS=()
     _SCRIPTS_CONFIG_COMMENTS=()
@@ -50,19 +57,23 @@ scripts__load() {
             continue
         fi
 
+        if [[ -z "$selected_idx" && "${name}=${path}" == "$selected" ]]; then
+            selected_idx=${#STATE_SCRIPTS_NAMES[@]}
+        fi
         STATE_SCRIPTS_NAMES+=("$name")
         STATE_SCRIPTS_PATHS+=("$path")
     done < "$SCRIPTS_CONFIG_FILE"
 
-    scripts__filter
+    scripts__filter "$selected_idx"
 }
 
 # Filter STATE_SCRIPTS_NAMES/PATHS by STATE_SEARCH_QUERY into STATE_VISIBLE_SCRIPTS.
-# Inputs: none (reads STATE_SEARCH_QUERY, STATE_SCRIPTS_NAMES, STATE_SCRIPTS_PATHS)
+# Inputs: $1=index of the selected script (optional, defaults to the one under the cursor)
+#         Reads STATE_SEARCH_QUERY, STATE_SCRIPTS_NAMES, STATE_SCRIPTS_PATHS
 # Outputs: updates STATE_VISIBLE_SCRIPTS and STATE_SCRIPTS_ROW
 # Returns: 0
 scripts__filter() {
-    local selected="${STATE_VISIBLE_SCRIPTS[STATE_SCRIPTS_ROW]:-}"
+    local selected="${1-${STATE_VISIBLE_SCRIPTS[STATE_SCRIPTS_ROW]:-}}"
     STATE_VISIBLE_SCRIPTS=()
 
     local i=0
