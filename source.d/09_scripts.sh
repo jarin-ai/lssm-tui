@@ -168,6 +168,17 @@ scripts__remove_from_config() {
     audit__log "REMOVE_SCRIPT_CONFIG" "$target" "SUCCESS" "Removed from config"
 }
 
+# Replace a leading "~" or "~/" with the home folder. "~name" is left alone.
+# Inputs: $1=nameref to path
+# Outputs: modifies referenced variable in place
+# Returns: 0
+_scripts__expand_home() {
+    local -n _seh_path="$1"
+    if [[ "$_seh_path" == \~ || "$_seh_path" == \~/* ]]; then
+        _seh_path="${REAL_HOME}${_seh_path:1}"
+    fi
+}
+
 _scripts__prompt_add_modal() {
     local -n _spam_name="$1"
     local -n _spam_path="$2"
@@ -199,7 +210,7 @@ _scripts__prompt_add_modal() {
         return 1
     fi
 
-    _spam_in_path="${_spam_in_path/#\~/"$REAL_HOME"}"
+    _scripts__expand_home _spam_in_path
     local _spam_resolved=""
     # -s: keep symlinks, so that "current/deploy.sh" follows later updates
     if _spam_resolved=$(realpath -ms "$_spam_in_path" 2>/dev/null); then
@@ -265,5 +276,6 @@ _scripts__run_inner() {
 scripts__run() {
     local script_name="$1"
     local script_path="$2"
+    _scripts__expand_home script_path
     term__with_cooked_terminal _scripts__run_inner "$script_name" "$script_path"
 }

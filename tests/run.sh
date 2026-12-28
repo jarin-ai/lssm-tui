@@ -451,6 +451,18 @@ check "end of input is reported" "end" "$eof"
     check "a script added through a symlink keeps that path" "$TMP/current/deploy.sh" "${STATE_SCRIPTS_PATHS[0]}"
 )
 
+(
+    begin
+    printf 'echo "hello from home"\n' > "$TMP/home.sh"
+    printf 'job=~/home.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    _sm__switch_view scripts
+    check "a path with ~ in scripts.conf is run" "1" "$(_sm__execute_enter_action <<< "" | grep -c '^hello from home')"
+    # shellcheck disable=SC2088
+    check "and stays as it is in the file" "~/home.sh" "${STATE_SCRIPTS_PATHS[0]}"
+    scripts__add_prompt <<< $'other\n~bob/x.sh' > /dev/null
+    check "~bob is not the home folder of the user" "$PWD/~bob/x.sh" "${STATE_SCRIPTS_PATHS[1]}"
+)
+
 # --- Help and texts ---
 (
     begin
