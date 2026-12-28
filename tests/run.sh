@@ -425,7 +425,7 @@ fi
     state__set_status ""
     _sm__switch_view services
     check "a failed refresh is reported when the view changes" "$expected" "$STATE_CURRENT_STATUS"
-    modals__execute_service_action alpha restart > /dev/null
+    actions__execute_service_action alpha restart > /dev/null
     check "a failed refresh does not hide the result of an action" "Status: Success: 'alpha' restarted." "$STATE_CURRENT_STATUS"
     printf 'delta\n' > "$CONFIG_FILE"
     LIST_ERROR="$SHOW_ERROR"
@@ -442,39 +442,39 @@ fi
 # --- Service actions ---
 (
     begin
-    modals__execute_service_action alpha enable > /dev/null
+    actions__execute_service_action alpha enable > /dev/null
     check "past tense of enable" "Status: Success: 'alpha' enabled." "$STATE_CURRENT_STATUS"
-    modals__execute_service_action alpha restart > /dev/null
+    actions__execute_service_action alpha restart > /dev/null
     check "past tense of restart" "Status: Success: 'alpha' restarted." "$STATE_CURRENT_STATUS"
     STARTUP=static
-    modals__execute_service_action alpha enable > /dev/null
+    actions__execute_service_action alpha enable > /dev/null
     check "enabling a service without install settings is a failure" "Status: Error: 'alpha' has no install settings, so it cannot be enabled." "$STATE_CURRENT_STATUS"
     check "and is logged as one" "1" "$(grep -c 'ACTION="enable".*RESULT="FAILURE"' "$LOG_FILE")"
     ACTION_ERROR="Unit alpha.service is masked."
-    modals__execute_service_action alpha start > /dev/null
+    actions__execute_service_action alpha start > /dev/null
     check "failed action shows the reason" "Status: Error: Unit alpha.service is masked." "$STATE_CURRENT_STATUS"
     ACTION_ERROR=$'Warning: The unit file changed on disk.\nJob for alpha.service failed.'
-    modals__execute_service_action alpha start > /dev/null
+    actions__execute_service_action alpha start > /dev/null
     check "a warning does not hide the reason" "Status: Error: Job for alpha.service failed." "$STATE_CURRENT_STATUS"
     ACTION_ERROR="/opt/lssm-tui/source.d/06_modals.sh: line 73: sudo: command not found"
-    modals__execute_service_action alpha start > /dev/null
+    actions__execute_service_action alpha start > /dev/null
     check "a missing sudo is reported" "Status: Error: sudo: command not found" "$STATE_CURRENT_STATUS"
 )
 
 (
     begin
     ACTION_WARNING=$'Stopping \'alpha.service\', but its triggering units are still active:\nalpha.socket\nalpha.path'
-    modals__execute_service_action alpha stop <<< y > /dev/null
+    actions__execute_service_action alpha stop <<< y > /dev/null
     check "units that can start a stopped service again are shown" "Status: Success: 'alpha' stopped, but can be started by: alpha.socket alpha.path" "$STATE_CURRENT_STATUS"
     ACTION_WARNING="Warning: The unit file changed on disk."
-    modals__execute_service_action alpha stop <<< y > /dev/null
+    actions__execute_service_action alpha stop <<< y > /dev/null
     check "other output of a stop is not taken for units" "Status: Success: 'alpha' stopped." "$STATE_CURRENT_STATUS"
 )
 
 (
     begin
     : > "$TMP/actions"
-    modals__execute_service_action --now restart > /dev/null
+    actions__execute_service_action --now restart > /dev/null
     modals__show_status --now <<< "" > /dev/null
     check "a service name is never taken as an option" $'restart -- --now\nstatus --no-pager -- --now' "$(cat "$TMP/actions")"
 )
@@ -562,7 +562,7 @@ fi
     _CLI_NO_LOG=1
     mkdir -p "${LOG_FILE%/*}"
     touch "$LOG_FILE"
-    modals__clear_config_logs <<< y > /dev/null
+    actions__clear_config_logs <<< y > /dev/null
     check "clear with --no-log does not claim to delete the log" "Status: Config files deleted." "$STATE_CURRENT_STATUS"
     check "clear with --no-log keeps the log" "yes" "$([[ -f "$LOG_FILE" ]] && echo yes)"
 )
@@ -571,7 +571,7 @@ fi
     begin
     # A folder in place of the file cannot be deleted by rm -f, even for root.
     mkdir "$CONFIG_FILE"
-    modals__clear_config_logs <<< y > /dev/null
+    actions__clear_config_logs <<< y > /dev/null
     check "failed clear is reported" "Status: Error: Cannot delete ${CONFIG_FILE}" "$STATE_CURRENT_STATUS"
     check "failed clear is logged as a failure" "1" "$(grep -c 'ACTION="CLEAR".*RESULT="FAILURE"' "$LOG_FILE")"
 )

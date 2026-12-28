@@ -24,6 +24,7 @@ source "${SCRIPT_DIR}/source.d/07_draw.sh"
 source "${SCRIPT_DIR}/source.d/08_input.sh"
 source "${SCRIPT_DIR}/source.d/09_scripts.sh"
 source "${SCRIPT_DIR}/source.d/10_audit.sh"
+source "${SCRIPT_DIR}/source.d/11_actions.sh"
 
 # ==============================================================================
 # CONTROLLER HELPERS & EVENT HANDLERS
@@ -149,7 +150,7 @@ _sm__execute_enter_action() {
             "$BTN_SERVICES") _sm__switch_view "services" ;;
             "$BTN_SCRIPTS") _sm__switch_view "scripts" ;;
             "$BTN_SEARCH") STATE_SEARCH_MODE=1 ;;
-            "$BTN_CLEAR") modals__clear_config_logs ;;
+            "$BTN_CLEAR") actions__clear_config_logs ;;
             "$BTN_HELP") _sm__open_help_view ;;
         esac
         return 0
@@ -167,7 +168,7 @@ _sm__execute_enter_action() {
         local svc="${STATE_VISIBLE_SERVICES[$STATE_SERVICES_ROW]}"
         local action=""
         data__get_action action "$svc" "$STATE_SELECTED_BTN"
-        modals__execute_service_action "$svc" "$action"
+        actions__execute_service_action "$svc" "$action"
     fi
 }
 
@@ -190,7 +191,7 @@ _sm__handle_nav_key() {
             _sm__open_help_view
             ;;
         c|C)
-            modals__clear_config_logs
+            actions__clear_config_logs
             ;;
         d|D)
             STATE_INFO_MODE=$(( 1 - STATE_INFO_MODE ))

@@ -221,11 +221,12 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
 │   ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup
 │   ├── 04_data.sh              # Systemd loading, config persistence, filtering, metrics refresh
 │   ├── 05_ui_helpers.sh        # UTF-8 box frame rendering helpers
-│   ├── 06_modals.sh            # Confirmation, journalctl/status modals, systemctl execution
+│   ├── 06_modals.sh            # Confirmation, journalctl/status modals
 │   ├── 07_draw.sh              # Main UI layout, lists, cheat sheet, info/hint/status bars
 │   ├── 08_input.sh             # Raw key reader and SIGWINCH resize handler
 │   ├── 09_scripts.sh           # User script config management and execution
-│   └── 10_audit.sh             # Audit log
+│   ├── 10_audit.sh             # Audit log
+│   └── 11_actions.sh           # Service actions with systemctl, deleting config and log files
 └── tests/
     └── run.sh                  # Self-check, no systemd needed
 ```
