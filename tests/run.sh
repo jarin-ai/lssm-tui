@@ -679,4 +679,15 @@ check "end of input is reported" "end" "$eof"
     rm "$TMP/stty"
 )
 
+(
+    begin
+    mkdir -p "$LOG_FILE"    # A folder in place of the file makes every write fail, even for root
+    : > "$TMP/screen"
+    {
+        wait_screen "Status: Error: Cannot write the audit log"
+        printf 'q'
+    } | run_app && found="yes"
+    check "a log that cannot be written is reported at the start" "yes" "${found:-no}"
+)
+
 printf 'All checks passed.\n'

@@ -364,6 +364,7 @@ main() {
     data__load_services || true
     scripts__load || true
     data__refresh || true
+    audit__check_log
 
     # Enter alternate screen buffer and configure raw terminal only after
     # CLI parsing and pre-flight checks pass, right before the TUI loop.
