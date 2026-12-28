@@ -31,7 +31,8 @@ scripts__load() {
         [[ "$line" == \#* ]] && _SCRIPTS_CONFIG_COMMENTS+=("$line")
         [[ -z "$line" || "$line" == \#* ]] && continue
 
-        if [[ "$line" == *"="* ]]; then
+        # A name can contain ":", and a path can contain "="
+        if [[ "$line" == *"="* && ! "$line" =~ ^[^=:]*:[[:space:]]*[/~] ]]; then
             name="${line%%=*}"
             path="${line#*=}"
         elif [[ "$line" == *":"* ]]; then
@@ -109,8 +110,8 @@ scripts__add_to_config() {
     local path="$2"
 
     # The file format is name=path, so these names would not load back.
-    if [[ "$name" == *=* || "$name" == \#* ]]; then
-        state__set_status "Status: Error: A script name must not contain '=' or start with '#'."
+    if [[ "$name" == *=* || "$name" == \#* || "$name" =~ :[[:space:]]*[/~] ]]; then
+        state__set_status "Status: Error: A script name must not contain '=' or ':/' or start with '#'"
         return 0
     fi
 

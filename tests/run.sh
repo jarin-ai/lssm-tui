@@ -194,6 +194,7 @@ check "end of input is reported" "end" "$eof"
     begin
     scripts__add_to_config 'a=b' /opt/x.sh
     scripts__add_to_config '#c' /opt/x.sh
+    scripts__add_to_config 'd:/e' /opt/x.sh
     check "script names that would not load back are refused" "0" "${#STATE_SCRIPTS_NAMES[@]}"
 )
 
@@ -243,6 +244,15 @@ check "end of input is reported" "end" "$eof"
     printf 'one=/opt/1.sh\n/opt/noname.sh\nempty=\n' > "$SCRIPTS_CONFIG_FILE"
     scripts__add_to_config two /opt/2.sh
     check "lines in scripts.conf that cannot be used are kept" $'/opt/noname.sh\nempty=\none=/opt/1.sh\ntwo=/opt/2.sh' "$(cat "$SCRIPTS_CONFIG_FILE")"
+)
+
+(
+    begin
+    printf 'one:/opt/a=b.sh\ntwo : ~/2.sh\ndb:dump=/opt/3.sh\nfour:4.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    scripts__load
+    check "script names are read from both formats" "one two db:dump four" "${STATE_SCRIPTS_NAMES[*]}"
+    # shellcheck disable=SC2088
+    check "script paths are read from both formats" "/opt/a=b.sh ~/2.sh /opt/3.sh 4.sh" "${STATE_SCRIPTS_PATHS[*]}"
 )
 
 # --- Cursor ---
