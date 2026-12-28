@@ -205,17 +205,20 @@ _scripts__prompt_add_modal() {
     ui__print_box_line "  Press [Enter] on empty input to cancel." "$COLOR_MUTED"
     ui__print_box_bottom
 
-    printf '\n%s%s%s' "$COLOR_PRIMARY$COLOR_BOLD" "  Script Name: " "$COLOR_RESET"
+    # read -e draws the line again when the cursor moves, so it must know the prompt.
+    # \001 and \002 mark the colors as text without width.
+    local color=$'\001'"$COLOR_PRIMARY$COLOR_BOLD"$'\002' reset=$'\001'"$COLOR_RESET"$'\002'
+
+    printf '\n'
     local _spam_in_name=""
-    ui__read_line _spam_in_name -e || return 1
+    ui__read_line _spam_in_name -e -p "${color}  Script Name: ${reset}" || return 1
     util__trim _spam_in_name
     if [[ -z "$_spam_in_name" ]]; then
         return 1
     fi
 
-    printf '%s%s%s' "$COLOR_PRIMARY$COLOR_BOLD" "  Path to .sh file: " "$COLOR_RESET"
     local _spam_in_path=""
-    ui__read_line _spam_in_path -e || return 1
+    ui__read_line _spam_in_path -e -p "${color}  Path to .sh file: ${reset}" || return 1
     util__trim _spam_in_path
     if [[ -z "$_spam_in_path" ]]; then
         return 1

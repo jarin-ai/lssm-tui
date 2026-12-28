@@ -750,4 +750,25 @@ fi
     check "the layout is complete without a UTF-8 locale" "1" "$(grep -acF "── pinned ──────────────────────────── systemctl ──" "$TMP/screen")"
 )
 
+(
+    begin
+    : > "$TMP/screen"
+    {
+        wait_screen "Status: Ready."
+        printf 'sa'
+        wait_screen "Script Name: "
+        sleep 0.2
+        printf 'bc'
+        sleep 0.2
+        printf '\x01'    # Ctrl+A, like Home
+        sleep 0.2
+        printf 'a'
+        wait_screen "abc"
+        printf '\x03'
+        wait_screen "Add script cancelled"
+        printf 'q'
+    } | run_app
+    check "the prompt stays when the cursor moves to the start of the line" "0" "$(grep -acF $'\rabc' "$TMP/screen" || true)"
+)
+
 printf 'All checks passed.\n'

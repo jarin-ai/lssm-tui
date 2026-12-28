@@ -54,8 +54,9 @@ ui__print_box_line() {
 # Returns: 0 on success, non-zero on Ctrl+C or end of input
 ui__read_line() {
     local -n _url_out="$1"
+    # read writes its prompt and the typed text to stderr, which the user may have sent to a file
     # shellcheck disable=SC2034
-    _url_out=$(read -r "${@:2}" line && printf '%s' "$line")
+    { _url_out=$(read -r "${@:2}" line 2>&3 && printf '%s' "$line"); } 3>&1
 }
 
 # Render modal footer prompt and wait for user to press Enter.
