@@ -342,6 +342,13 @@ fi
 
 (
     begin
+    _sm__handle_nav_key f
+    _sm__handle_search_key ESC
+    check "Esc in the search returns the focus to the list" "list" "$STATE_FOCUS_AREA"
+)
+
+(
+    begin
     printf 'one=/opt/1.sh\n' > "$SCRIPTS_CONFIG_FILE"
     _sm__handle_nav_key RIGHT
     _sm__switch_view scripts

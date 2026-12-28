@@ -97,6 +97,7 @@ _sm__handle_search_key() {
             ;;
         ESC)
             STATE_SEARCH_MODE=0
+            STATE_FOCUS_AREA="list"    # main moves it to the action bar if the list is empty
             STATE_SEARCH_QUERY=""
             _sm__apply_search_filters
             ;;
