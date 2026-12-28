@@ -105,6 +105,21 @@ data__load_services() {
     return "$rc"
 }
 
+# Load the pinned services again, to keep edits made to the file since the last load.
+# Inputs: none
+# Outputs: like _data__load_user_services; also reads the state of services that are new in the file
+# Returns: 0, or 1 with an error status if the file cannot be read
+_data__reload_user_services() {
+    _data__load_user_services || return 1
+    local s=""
+    for s in "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}"; do
+        if [[ -z "${STATE_SVC_ACTIVE[$s]+set}" ]]; then
+            data__refresh || true
+            return 0
+        fi
+    done
+}
+
 # Persist STATE_USER_SERVICES to CONFIG_FILE, with the comments of the loaded file on top.
 # Inputs: none (reads CONFIG_FILE, STATE_USER_SERVICES)
 # Outputs: writes CONFIG_FILE; if that fails, reloads the saved pins and sets an error status
@@ -142,7 +157,7 @@ data__is_running() {
 # Returns: 0
 data__add_to_user_config() {
     local svc="$1"
-    _data__load_user_services || return 0    # Keep edits made to the file since the last load
+    _data__reload_user_services || return 0
     if data__is_pinned "$svc"; then
         state__set_status "Status: '${svc}' is already pinned."
         return 0
@@ -162,7 +177,7 @@ data__add_to_user_config() {
 # Returns: 0
 data__remove_from_user_config() {
     local svc="$1"
-    _data__load_user_services || return 0    # Keep edits made to the file since the last load
+    _data__reload_user_services || return 0
     if ! data__is_pinned "$svc"; then
         state__set_status "Status: '${svc}' is not pinned."
         return 0

@@ -387,6 +387,12 @@ fi
     printf 'beta\n' >> "$CONFIG_FILE"
     data__add_to_user_config gamma
     check "pinning keeps edits made outside the app" "beta delta gamma" "${STATE_USER_SERVICES[*]}"
+    printf 'zeta\n' >> "$CONFIG_FILE"
+    _sm__handle_nav_key a
+    check "a service pinned outside the app shows its state after a pin" "active" "${STATE_SVC_ACTIVE[zeta]:-}"
+    printf 'eta\n' >> "$CONFIG_FILE"
+    _sm__handle_nav_key x
+    check "a service pinned outside the app shows its state after an unpin" "active" "${STATE_SVC_ACTIVE[eta]:-}"
 )
 
 (
