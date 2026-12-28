@@ -165,27 +165,9 @@ _sm__execute_enter_action() {
 
     if (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
         local svc="${STATE_VISIBLE_SERVICES[$STATE_SERVICES_ROW]}"
-        local u_state="${STATE_SVC_UNIT[$svc]:-unknown}"
-
-        case "$STATE_SELECTED_BTN" in
-            0)
-                if data__is_running "$svc"; then
-                    modals__execute_service_action "$svc" "stop"
-                else
-                    modals__execute_service_action "$svc" "start"
-                fi
-                ;;
-            1)
-                modals__execute_service_action "$svc" "restart"
-                ;;
-            2)
-                if [[ "$u_state" == "enabled" ]]; then
-                    modals__execute_service_action "$svc" "disable"
-                else
-                    modals__execute_service_action "$svc" "enable"
-                fi
-                ;;
-        esac
+        local action=""
+        data__get_action action "$svc" "$STATE_SELECTED_BTN"
+        modals__execute_service_action "$svc" "$action"
     fi
 }
 

@@ -151,6 +151,31 @@ data__is_running() {
     [[ "${STATE_SVC_ACTIVE[$1]:-unknown}" =~ ^(active|activating|reloading)$ ]]
 }
 
+# Get the action behind a button of a service. The label and [Enter] both use it.
+# Inputs: $1=nameref to output string, $2=service name, $3=button: 0, 1 or 2 (see STATE_SELECTED_BTN)
+# Outputs: sets referenced variable to start, stop, restart, enable or disable
+# Returns: 0
+data__get_action() {
+    local -n _dga_out="$1"
+    case "$3" in
+        0)
+            _dga_out="start"
+            if data__is_running "$2"; then
+                _dga_out="stop"
+            fi
+            ;;
+        1)
+            _dga_out="restart"
+            ;;
+        2)
+            _dga_out="enable"
+            if [[ "${STATE_SVC_UNIT[$2]:-unknown}" == "enabled" ]]; then
+                _dga_out="disable"
+            fi
+            ;;
+    esac
+}
+
 # Pin a service to the top of the services list and save config.
 # Inputs: $1=service name
 # Outputs: updates STATE_USER_SERVICES, _DATA_PINNED_MAP, CONFIG_FILE, status, audit log

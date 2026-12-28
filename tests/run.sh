@@ -15,7 +15,7 @@ export TMP
 export UNITS="alpha beta gamma delta"
 export MEMORY="[not set]"  # MemoryCurrent of every service
 export ACTIVE=active       # ActiveState of every service
-export STARTUP=enabled      # Answer of is-enabled for every service
+export STARTUP=enabled      # UnitFileState of every service
 export LIST_ERROR=""        # When set, listing the services fails with this text
 export SHOW_ERROR=""        # When set, reading the state of the services fails with this text
 export ACTION_WARNING=""    # Printed by every service action that works
@@ -54,7 +54,7 @@ systemctl() {
                     printf 'Names=alpha.service alpha-alias.service\n'
                     arg="alpha"
                 fi
-                printf 'Id=%s.service\nDescription=about %s\nActiveState=%s\nUnitFileState=enabled\nMainPID=%s\nMemoryCurrent=%s\n\n' "$arg" "$arg" "$ACTIVE" "$$" "$MEMORY"
+                printf 'Id=%s.service\nDescription=about %s\nActiveState=%s\nUnitFileState=%s\nMainPID=%s\nMemoryCurrent=%s\n\n' "$arg" "$arg" "$ACTIVE" "$STARTUP" "$$" "$MEMORY"
             done
             ;;
         *)
@@ -486,6 +486,20 @@ fi
     check "a restarting service offers stop" "4" "$(draw__ui | grep -c '\[stop\]')"
     _sm__execute_enter_action <<< y > /dev/null
     check "a restarting service can be stopped" "Status: Success: 'alpha' stopped." "$STATE_CURRENT_STATUS"
+)
+
+(
+    begin
+    while read -r ACTIVE STARTUP expected; do
+        data__refresh
+        shown=$(draw__ui | grep 'alpha  ' | sed $'s/\e\\[[0-9;]*m//g' | grep -o '\[[a-z]*\]' | tr -d '[]' | paste -sd ' ')
+        check "buttons of a service that is ${ACTIVE} and ${STARTUP}" "$expected" "$shown"
+        : > "$TMP/actions"
+        for STATE_SELECTED_BTN in 0 1 2; do
+            _sm__execute_enter_action <<< y > /dev/null
+        done
+        check "and the actions they run" "$expected" "$(grep -v is-enabled "$TMP/actions" | cut -d ' ' -f 1 | paste -sd ' ')"
+    done <<< $'active enabled stop restart disable\ninactive disabled start restart enable\nactive masked stop restart enable'
 )
 
 # --- Scripts config ---

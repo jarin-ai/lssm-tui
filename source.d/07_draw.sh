@@ -119,7 +119,7 @@ _draw__services_list() {
     util__scroll_to STATE_SERVICES_SCROLL_OFFSET "$selected_vrow" "$total_vrows" "$available_rows"
 
     local vrow=0 service_idx=0 svc="" a_state="" u_state=""
-    local btn1_label="" btn3_label="" pad_svc="" row=""
+    local action1="" action2="" action3="" pad_svc="" row=""
     local col_svc="" is_row_active=0 col_act="" col_unt=""
     local -a btn_styles=()
 
@@ -144,14 +144,9 @@ _draw__services_list() {
         a_state="${STATE_SVC_ACTIVE[$svc]:-unknown}"
         u_state="${STATE_SVC_UNIT[$svc]:-unknown}"
 
-        btn1_label="[start]"
-        if data__is_running "$svc"; then
-            btn1_label="[stop]"
-        fi
-        btn3_label="[enable]"
-        if [[ "$u_state" == "enabled" ]]; then
-            btn3_label="[disable]"
-        fi
+        data__get_action action1 "$svc" 0
+        data__get_action action2 "$svc" 1
+        data__get_action action3 "$svc" 2
 
         col_svc="$COLOR_TEXT"
         is_row_active=0
@@ -204,10 +199,10 @@ _draw__services_list() {
         printf -v row '  %s%s%s %s%-12.12s%s %s%-9.9s%s %s%-11.11s%s %s%-11.11s%s %s%-9.9s%s ' \
             "$col_svc" "$pad_svc" "$COLOR_RESET" \
             "$col_act" "$a_state" "$COLOR_RESET" \
-            "${btn_styles[0]}" "$btn1_label" "$COLOR_RESET" \
-            "${btn_styles[1]}" "[restart]" "$COLOR_RESET" \
+            "${btn_styles[0]}" "[$action1]" "$COLOR_RESET" \
+            "${btn_styles[1]}" "[$action2]" "$COLOR_RESET" \
             "$col_unt" "$u_state" "$COLOR_RESET" \
-            "${btn_styles[2]}" "$btn3_label" "$COLOR_RESET"
+            "${btn_styles[2]}" "[$action3]" "$COLOR_RESET"
         ui__print_box_row "$row"
     done
 }
