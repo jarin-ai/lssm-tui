@@ -431,6 +431,16 @@ check "end of input is reported" "end" "$eof"
 # --- Drawing ---
 (
     begin
+    check "the info line shows the selected service" "1" "$(_draw__info_area 9 | grep -c 'alpha: about alpha')"
+    STATE_HELP_MODE=1
+    check "the info line shows the visible help lines" "1" "$(_draw__info_area 9 | grep -c 'Lines 1-9 of 18')"
+    STATE_SEARCH_MODE=1
+    STATE_SEARCH_QUERY="abc"
+    check "the action bar shows the search" "1" "$(_draw__action_bar | sed $'s/\e\\[[0-9;]*m//g' | grep -c 'Search: abc_')"
+)
+
+(
+    begin
     data__add_to_user_config alpha
     draw__ui > "$TMP/screen"
     check "a successful change is green" "1" "$(grep -cF "${COLOR_SUCCESS}  Status: 'alpha' pinned" "$TMP/screen")"

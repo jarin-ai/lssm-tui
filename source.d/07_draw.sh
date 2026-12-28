@@ -253,38 +253,8 @@ _draw__scripts_list() {
     done
 }
 
-# Render the full TUI screen frame to stdout.
-# Inputs: none (reads STATE_* globals)
-# Outputs: formatted TUI frame on stdout
-# Returns: 0
-draw__ui() {
-    if state__is_term_too_small; then
-        printf '%s%sWindow too small: %sx%s, need %sx%s. [q] quit' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN" \
-            "$STATE_TERM_COLS" "$STATE_TERM_LINES" "$MIN_TERM_COLS" "$MIN_TERM_LINES"
-        return 0
-    fi
-
-    # Clear only when needed, to eliminate screen flicker
-    if (( STATE_SCREEN_DIRTY == 1 )); then
-        printf '%s' "$TERM_CLEAR_SCREEN"
-        STATE_SCREEN_DIRTY=0
-    fi
-    printf '%s' "$TERM_CURSOR_HOME"
-
-    # 1. Application Title Banner
-    ui__print_box_top
-    local title_str="Linux systemctl manager"
-    if [[ -n "$STATE_SEARCH_QUERY" ]] && (( STATE_SEARCH_MODE == 0 )); then
-        title_str+=" - filter: ${STATE_SEARCH_QUERY}"
-        title_str="${title_str:0:$INNER_WIDTH}"
-    fi
+_draw__action_bar() {
     local pad=""
-    printf -v pad '%*s' "$(( (INNER_WIDTH - ${#title_str}) / 2 ))" ""
-    ui__print_box_line "${pad}${title_str}" "$COLOR_TITLE$COLOR_BOLD"
-
-    ui__print_box_divider
-
-    # 2. System Action Bar
     if (( STATE_SEARCH_MODE == 1 )); then
         local max_query_len=$(( INNER_WIDTH - 11 ))    # 11 = "  Search: " and the cursor
         local shown_query="$STATE_SEARCH_QUERY"
@@ -317,24 +287,10 @@ draw__ui() {
         printf -v pad '%*s' "$(( INNER_WIDTH - ${#plain} ))" ""
         ui__print_box_row "${colored}${pad}"
     fi
+}
 
-    ui__print_box_divider
-
-    # 3. Main List Area
-    local available_rows=0
-    util__clamp_list_rows "$STATE_TERM_LINES" available_rows
-
-    if (( STATE_HELP_MODE == 1 )); then
-        _draw__help "$available_rows"
-    elif [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-        _draw__scripts_list "$available_rows"
-    else
-        _draw__services_list "$available_rows"
-    fi
-
-    ui__print_box_divider
-
-    # 4. Information Area
+_draw__info_area() {
+    local available_rows="$1"
     local info_text=""
     if (( STATE_HELP_MODE == 1 )); then
         local cur_from=$(( STATE_HELP_SCROLL_OFFSET + 1 ))
@@ -372,6 +328,60 @@ draw__ui() {
         fi
     fi
     ui__print_box_line "$info_text" "$COLOR_ACCENT"
+}
+
+# Render the full TUI screen frame to stdout.
+# Inputs: none (reads STATE_* globals)
+# Outputs: formatted TUI frame on stdout
+# Returns: 0
+draw__ui() {
+    if state__is_term_too_small; then
+        printf '%s%sWindow too small: %sx%s, need %sx%s. [q] quit' "$TERM_CURSOR_HOME" "$TERM_CLEAR_SCREEN" \
+            "$STATE_TERM_COLS" "$STATE_TERM_LINES" "$MIN_TERM_COLS" "$MIN_TERM_LINES"
+        return 0
+    fi
+
+    # Clear only when needed, to eliminate screen flicker
+    if (( STATE_SCREEN_DIRTY == 1 )); then
+        printf '%s' "$TERM_CLEAR_SCREEN"
+        STATE_SCREEN_DIRTY=0
+    fi
+    printf '%s' "$TERM_CURSOR_HOME"
+
+    # 1. Application Title Banner
+    ui__print_box_top
+    local title_str="Linux systemctl manager"
+    if [[ -n "$STATE_SEARCH_QUERY" ]] && (( STATE_SEARCH_MODE == 0 )); then
+        title_str+=" - filter: ${STATE_SEARCH_QUERY}"
+        title_str="${title_str:0:$INNER_WIDTH}"
+    fi
+    local pad=""
+    printf -v pad '%*s' "$(( (INNER_WIDTH - ${#title_str}) / 2 ))" ""
+    ui__print_box_line "${pad}${title_str}" "$COLOR_TITLE$COLOR_BOLD"
+
+    ui__print_box_divider
+
+    # 2. System Action Bar
+    _draw__action_bar
+
+    ui__print_box_divider
+
+    # 3. Main List Area
+    local available_rows=0
+    util__clamp_list_rows "$STATE_TERM_LINES" available_rows
+
+    if (( STATE_HELP_MODE == 1 )); then
+        _draw__help "$available_rows"
+    elif [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
+        _draw__scripts_list "$available_rows"
+    else
+        _draw__services_list "$available_rows"
+    fi
+
+    ui__print_box_divider
+
+    # 4. Information Area
+    _draw__info_area "$available_rows"
 
     ui__print_box_divider
 
