@@ -285,7 +285,7 @@ _sm__handle_nav_key() {
                 if (( STATE_SYS_BTN > BTN_SERVICES )); then
                     STATE_SYS_BTN=$(( STATE_SYS_BTN - 1 ))
                 fi
-            elif (( STATE_SELECTED_BTN > 0 )); then
+            elif [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( STATE_SELECTED_BTN > 0 )); then
                 STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN - 1 ))
             fi
             ;;
@@ -294,7 +294,7 @@ _sm__handle_nav_key() {
                 if (( STATE_SYS_BTN < BTN_HELP )); then
                     STATE_SYS_BTN=$(( STATE_SYS_BTN + 1 ))
                 fi
-            elif (( STATE_SELECTED_BTN < 2 )); then
+            elif [[ "$STATE_CURRENT_VIEW" == "services" ]] && (( STATE_SELECTED_BTN < 2 )); then
                 STATE_SELECTED_BTN=$(( STATE_SELECTED_BTN + 1 ))
             fi
             ;;

@@ -301,6 +301,17 @@ check "end of input is reported" "end" "$eof"
     check "control keys do not get into the search" "a č" "$STATE_SEARCH_QUERY"
 )
 
+(
+    begin
+    printf 'one=/opt/1.sh\n' > "$SCRIPTS_CONFIG_FILE"
+    _sm__handle_nav_key RIGHT
+    _sm__switch_view scripts
+    _sm__handle_nav_key RIGHT
+    check "right in the scripts view keeps the selected service button" "1" "$STATE_SELECTED_BTN"
+    _sm__handle_nav_key LEFT
+    check "left in the scripts view keeps the selected service button" "1" "$STATE_SELECTED_BTN"
+)
+
 # --- Service data ---
 (
     begin
