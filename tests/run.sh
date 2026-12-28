@@ -93,9 +93,13 @@ check_key() {
     check "key $1" "$2" "$key"
 }
 
-# Run the app in a terminal. Keys come from stdin, the screen goes to $TMP/screen.
+# Run the app in a terminal. Keys come from stdin, the screen goes to $TMP/screen and the
+# terminal settings before and after to $TMP/stty_before and $TMP/stty_after.
 run_app() {
-    SHELL="$BASH" timeout 30 script -qec "./service_manager.sh" /dev/null > "$TMP/screen"
+    # shellcheck disable=SC2016  # the inner shell expands it
+    SHELL="$BASH" TERM=xterm-256color timeout 30 script -qec \
+        'stty -a > "$TMP/stty_before"; ./service_manager.sh; rc=$?; stty -a > "$TMP/stty_after"; exit $rc' \
+        /dev/null > "$TMP/screen"
 }
 
 # Wait until $1 is on the screen of run_app for the $2nd time (default 1).
@@ -514,6 +518,32 @@ check "end of input is reported" "end" "$eof"
 )
 
 # --- In a terminal ---
+(
+    begin
+    printf 'echo started\nsleep 20\n' > "$TMP/slow.sh"
+    scripts__add_to_config slow "$TMP/slow.sh"
+    : > "$TMP/screen"
+    rc=0
+    {
+        wait_screen "Status: Ready."
+        printf '\e[Ba'
+        wait_screen "'beta' pinned to top."
+        printf 's'
+        wait_screen "Scripts view active."
+        printf '\r'
+        wait_screen "started"
+        printf '\x03'
+        wait_screen "Script exited with code 130."
+        printf '\r'
+        wait_screen "Scripts view active." 2
+        printf 'q'
+    } | run_app || rc=$?
+    check "the app runs in a terminal and quits with q" "0" "$rc"
+    check "keys act on the selected service" "beta" "$(cat "$CONFIG_FILE")"
+    check "quitting restores the terminal settings" "$(cat "$TMP/stty_before")" "$(cat "$TMP/stty_after")"
+    check "quitting leaves the alternate screen and shows the cursor" "yes" "$([[ "$(cat "$TMP/screen")" == *$'\e[?25h'*$'\e[?1049l'* ]] && echo yes)"
+)
+
 (
     begin
     mkfifo "$TMP/block"

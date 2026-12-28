@@ -68,6 +68,7 @@ ui__wait_modal_footer() {
     ui__print_box_divider
     ui__print_box_line "$prompt" "$COLOR_HIGHLIGHT$COLOR_BOLD"
     ui__print_box_bottom
+    # shellcheck disable=SC2034
     local ignored=""
     ui__read_line ignored || true
 }
