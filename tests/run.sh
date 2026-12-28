@@ -433,6 +433,12 @@ fi
     check "and the pinned services stay in the list" "delta" "${STATE_VISIBLE_SERVICES[*]}"
 )
 
+(
+    begin
+    audit__log SCRIPT_RUN 'a" RESULT="SUCCESS' FAILURE 'Path is C:\'
+    check "quotes and backslashes in the log are escaped" 'ACTION="SCRIPT_RUN" TARGET="a\" RESULT=\"SUCCESS" RESULT="FAILURE" DETAILS="Path is C:\\"' "$(tail -n 1 "$LOG_FILE" | cut -d ' ' -f 3-)"
+)
+
 # --- Service actions ---
 (
     begin

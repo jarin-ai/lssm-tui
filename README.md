@@ -202,7 +202,7 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
 
   When the app saves either file, it keeps your comments and the lines it cannot use, but moves them to the top. Blank lines are removed.
 
-- **Audit Log (`~/.local/share/service_manager/service_manager.log`):** Records `start`/`stop`/`restart`/`enable`/`disable` actions, service pinning changes, script config updates, script executions, and config resets:
+- **Audit Log (`~/.local/share/service_manager/service_manager.log`):** Records `start`/`stop`/`restart`/`enable`/`disable` actions, service pinning changes, script config updates, script executions, and config resets. `"` and `\` inside a value are written as `\"` and `\\`:
 
   ```text
   [2026-01-01 12:00:00] ACTION="restart" TARGET="nginx" RESULT="SUCCESS" DETAILS="Executed restart on nginx"

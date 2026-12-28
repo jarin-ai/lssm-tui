@@ -26,10 +26,10 @@ audit__check_log() {
 # Outputs: appends line to LOG_FILE
 # Returns: 0
 audit__log() {
-    local action="$1"
-    local target="$2"
-    local result="$3"
-    local details="${4:-}"
+    # A quote inside a value must not end it, or the value could fake the fields after it
+    local -a fields=("$1" "$2" "$3" "${4:-}")
+    fields=("${fields[@]//\\/\\\\}")
+    fields=("${fields[@]//\"/\\\"}")
 
     if (( _CLI_NO_LOG == 1 )); then
         return 0
@@ -40,6 +40,6 @@ audit__log() {
     mkdir -p "$log_dir" 2>/dev/null || return 0
     printf -v timestamp '%(%Y-%m-%d %H:%M:%S)T' -1
     printf '[%s] ACTION="%s" TARGET="%s" RESULT="%s" DETAILS="%s"\n' \
-        "$timestamp" "$action" "$target" "$result" "$details" 2>/dev/null >> "$LOG_FILE" || true
+        "$timestamp" "${fields[@]}" 2>/dev/null >> "$LOG_FILE" || true
     util__give_to_user "$LOG_FILE"
 }
