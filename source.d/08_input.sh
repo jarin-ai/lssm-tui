@@ -4,6 +4,7 @@
 # ==============================================================================
 
 _INPUT_RESIZED=0    # Set by the WINCH trap
+readonly _INPUT_SEQ_TIMEOUT=0.2    # Longest pause inside one key sequence, a slow SSH line can split it
 
 # Read and decode a single key or ANSI escape sequence into a nameref variable.
 # Inputs: $1=nameref to output key string
@@ -28,7 +29,13 @@ input__read_key() {
 
     if [[ "$_irk_k" == $'\x1b' ]]; then
         local _irk_seq=""
-        IFS= read -rsn1 -t 0.05 _irk_seq || true
+        IFS= read -rsn1 -t "$_INPUT_SEQ_TIMEOUT" _irk_seq || true
+        local _irk_alt=0
+        if [[ "$_irk_seq" == $'\x1b' ]]; then    # Esc pressed twice, or Alt+Up sent as ESC ESC [ A
+            _irk_alt=1
+            _irk_seq=""
+            IFS= read -rsn1 -t "$_INPUT_SEQ_TIMEOUT" _irk_seq || true
+        fi
         if [[ -z "$_irk_seq" || "$_irk_seq" == $'\x1b' ]]; then
             _irk_out="ESC"
             return 0
@@ -37,7 +44,7 @@ input__read_key() {
             # Read up to the final byte, so the rest of an unknown sequence
             # (e.g. Ctrl+Up = ESC[1;5A) is not taken as typed letters.
             local _irk_code="" _irk_ch=""
-            while IFS= read -rsn1 -t 0.05 _irk_ch; do
+            while IFS= read -rsn1 -t "$_INPUT_SEQ_TIMEOUT" _irk_ch; do
                 _irk_code+="$_irk_ch"
                 [[ "$_irk_ch" == [[:alpha:]~@^] ]] && break
             done
@@ -50,10 +57,11 @@ input__read_key() {
                 F|4~|8~) _irk_out="END" ;;
                 *) _irk_out="IGNORE" ;;
             esac
+            (( _irk_alt == 0 )) || _irk_out="IGNORE"
             return 0
         elif [[ "$_irk_seq" == "O" ]]; then
             local _irk_code=""
-            IFS= read -rsn1 -t 0.05 _irk_code || true
+            IFS= read -rsn1 -t "$_INPUT_SEQ_TIMEOUT" _irk_code || true
             case "$_irk_code" in
                 A) _irk_out="UP" ;;
                 B) _irk_out="DOWN" ;;
@@ -63,6 +71,7 @@ input__read_key() {
                 F) _irk_out="END" ;;
                 *) _irk_out="IGNORE" ;;
             esac
+            (( _irk_alt == 0 )) || _irk_out="IGNORE"
             return 0
         fi
         _irk_out="IGNORE"    # Alt+letter

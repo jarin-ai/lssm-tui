@@ -149,6 +149,11 @@ check_ignored '\e[15~'     # F5
 check_ignored '\eOP'       # F1
 check_ignored '\ex'        # Alt+x
 check_key '\e\e' ESC       # Esc pressed twice
+check_ignored '\e\e[A'     # Alt+Up in some terminals
+check_ignored '\e\eOC'     # Alt+Right in some terminals
+
+input__read_key key < <(printf '\e'; sleep 0.1; printf '[A')
+check "an arrow key split by a slow connection is still an arrow" "UP" "$key"
 
 if input__read_key key < /dev/null; then eof="key"; else eof="end"; fi
 check "end of input is reported" "end" "$eof"
