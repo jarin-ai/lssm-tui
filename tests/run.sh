@@ -180,6 +180,22 @@ check "end of input is reported" "end" "$eof"
     check "--log in a new folder is written" "1" "$(wc -l < "$TMP/new/log/audit.log")"
 )
 
+# Being root in a user namespace is enough, because chown is faked
+as_root=(env)
+(( EUID == 0 )) || as_root=(unshare -r)
+if "${as_root[@]}" true 2>/dev/null; then
+    # shellcheck disable=SC2016  # the inner shell expands it
+    owned=$(cd "$TMP" && SUDO_USER=u SUDO_UID=0 SUDO_GID=0 "${as_root[@]}" "$BASH" -c '
+        source "$1/service_manager.sh" --help > /dev/null
+        chown() { printf "%s\n" "${*: -1}"; }
+        constants__init_paths own/my.conf own/my.log ""
+        data__add_to_user_config gamma' _ "$OLDPWD" | sort -u)
+    check "files created under sudo are given back, also with a relative path" "$TMP/own"$'\n'"$TMP/own/my.conf"$'\n'"$TMP/own/my.log" "$owned"
+    rm -r "$TMP/own"
+else
+    printf 'skip files created under sudo are given back (no user namespaces)\n'
+fi
+
 (
     begin
     # A folder in place of the file makes every write fail, even for root.

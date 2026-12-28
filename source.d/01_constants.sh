@@ -56,6 +56,11 @@ constants__init_paths() {
     local log_override="${2:-}"
     local scripts_override="${3:-}"
 
+    # Absolute paths, so that util__give_to_user can see which ones are in the user's home
+    [[ -z "$cfg_override" ]] || cfg_override=$(realpath -ms -- "$cfg_override")
+    [[ -z "$log_override" ]] || log_override=$(realpath -ms -- "$log_override")
+    [[ -z "$scripts_override" ]] || scripts_override=$(realpath -ms -- "$scripts_override")
+
     local real_user="${SUDO_USER:-${USER:-}}"
     if [[ -z "$real_user" ]]; then
         real_user=$(id -un)
