@@ -31,6 +31,13 @@ readonly BOX_V="│"
 readonly BOX_ML="├"
 readonly BOX_MR="┤"
 
+# Buttons of the action bar, from left to right
+readonly BTN_SERVICES=0
+readonly BTN_SCRIPTS=1
+readonly BTN_SEARCH=2
+readonly BTN_CLEAR=3
+readonly BTN_HELP=4
+
 # Fixed Layout Dimensions
 readonly INNER_WIDTH=76
 readonly MIN_TERM_COLS=$(( INNER_WIDTH + 2 ))

@@ -258,14 +258,14 @@ check "end of input is reported" "end" "$eof"
 # --- Cursor ---
 (
     begin
-    STATE_SELECTED_ROW=2
+    STATE_SERVICES_ROW=2
     _sm__handle_nav_key a
-    check "cursor follows a pinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+    check "cursor follows a pinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SERVICES_ROW]}"
     _sm__handle_nav_key x
-    check "cursor follows an unpinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+    check "cursor follows an unpinned service" "gamma" "${STATE_VISIBLE_SERVICES[STATE_SERVICES_ROW]}"
     STATE_SEARCH_QUERY="alpha"
     data__filter_services
-    check "cursor stays inside a shorter list" "alpha" "${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]}"
+    check "cursor stays inside a shorter list" "alpha" "${STATE_VISIBLE_SERVICES[STATE_SERVICES_ROW]}"
 )
 
 (
@@ -447,7 +447,7 @@ check "end of input is reported" "end" "$eof"
     data__remove_from_user_config Error-reporter
     draw__ui > "$TMP/screen"
     check "a name in a message does not change its color" "1" "$(grep -cF "${COLOR_PRIMARY}  Status: 'Error-reporter' is not pinned" "$TMP/screen")"
-    _data__load_sysctrl_services() { state__set_status "Status: Error: broken" error; return 1; }
+    _data__load_systemctl_services() { state__set_status "Status: Error: broken" error; return 1; }
     data__load_services || true
     draw__ui > "$TMP/screen"
     check "an error is red" "1" "$(grep -cF "${COLOR_ERROR}${COLOR_BOLD}  Status: Error" "$TMP/screen")"

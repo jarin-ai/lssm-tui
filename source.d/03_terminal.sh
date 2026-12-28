@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # ==============================================================================
-# TERMINAL STATE, CLEANUP & AUDIT LOGGING
+# TERMINAL STATE & CLEANUP
 # ==============================================================================
 
 _TERM_ORIG_STTY=""
@@ -154,27 +154,4 @@ term__cleanup() {
     fi
 
     return 0
-}
-
-# Append a structured audit entry to LOG_FILE unless logging is disabled.
-# Inputs: $1=action, $2=target, $3=result, $4=details (optional)
-# Outputs: appends line to LOG_FILE
-# Returns: 0
-audit__log() {
-    local action="$1"
-    local target="$2"
-    local result="$3"
-    local details="${4:-}"
-
-    if (( _CLI_NO_LOG == 1 )); then
-        return 0
-    fi
-
-    local timestamp="" log_dir=""
-    util__dirname "$LOG_FILE" log_dir
-    mkdir -p "$log_dir" 2>/dev/null || return 0
-    printf -v timestamp '%(%Y-%m-%d %H:%M:%S)T' -1
-    printf '[%s] ACTION="%s" TARGET="%s" RESULT="%s" DETAILS="%s"\n' \
-        "$timestamp" "$action" "$target" "$result" "$details" 2>/dev/null >> "$LOG_FILE" || true
-    util__give_to_user "$LOG_FILE"
 }

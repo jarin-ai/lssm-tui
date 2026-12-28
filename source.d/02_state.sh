@@ -5,7 +5,7 @@
 
 # --- Service & Script Data State ---
 STATE_VISIBLE_SERVICES=()
-STATE_SYSCTRL_SERVICES=()   # Loaded from systemctl list-unit-files
+STATE_SYSTEMCTL_SERVICES=()   # Loaded from systemctl list-unit-files
 STATE_USER_SERVICES=()      # Loaded from config file (pinned services)
 STATE_PINNED_COUNT=0        # Number of pinned services at top of STATE_VISIBLE_SERVICES
 
@@ -24,11 +24,11 @@ STATE_SCRIPTS_ROW=0              # Selected row in scripts view
 STATE_SCRIPTS_SCROLL_OFFSET=0    # Viewport scrolling offset for scripts
 
 # --- UI Navigation & Viewport State ---
-STATE_FOCUS_AREA="services"      # "services" or "system"
-STATE_SYS_BTN=0                  # 0: [services], 1: [scripts], 2: [search], 3: [clear], 4: [help]
-STATE_SELECTED_ROW=0             # Index within STATE_VISIBLE_SERVICES
+STATE_FOCUS_AREA="list"      # "list" or "system" (the action bar)
+STATE_SYS_BTN=0                  # Selected action bar button, one of BTN_*
+STATE_SERVICES_ROW=0             # Index within STATE_VISIBLE_SERVICES
 STATE_SELECTED_BTN=0             # 0: [action1], 1: [restart], 2: [action2]
-STATE_SCROLL_OFFSET=0            # Viewport scrolling offset
+STATE_SERVICES_SCROLL_OFFSET=0            # Viewport scrolling offset
 STATE_INFO_MODE=0                # 0: Description, 1: Live CPU/Memory
 STATE_HELP_MODE=0                # 0: Normal service list, 1: Keybinding cheat sheet
 STATE_HELP_SCROLL_OFFSET=0       # Scrolling offset for keybinding cheat sheet

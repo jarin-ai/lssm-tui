@@ -23,6 +23,7 @@ source "${SCRIPT_DIR}/source.d/06_modals.sh"
 source "${SCRIPT_DIR}/source.d/07_draw.sh"
 source "${SCRIPT_DIR}/source.d/08_input.sh"
 source "${SCRIPT_DIR}/source.d/09_scripts.sh"
+source "${SCRIPT_DIR}/source.d/10_audit.sh"
 
 # ==============================================================================
 # CONTROLLER HELPERS & EVENT HANDLERS
@@ -41,9 +42,9 @@ _sm__install_traps() {
 _sm__focus_action_bar() {
     STATE_FOCUS_AREA="system"
     if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-        STATE_SYS_BTN=1
+        STATE_SYS_BTN=$BTN_SCRIPTS
     else
-        STATE_SYS_BTN=0
+        STATE_SYS_BTN=$BTN_SERVICES
     fi
 }
 
@@ -69,7 +70,7 @@ _sm__switch_view() {
 _sm__open_help_view() {
     STATE_HELP_MODE=1
     STATE_HELP_SCROLL_OFFSET=0
-    STATE_SYS_BTN=4
+    STATE_SYS_BTN=$BTN_HELP
     STATE_FOCUS_AREA="system"
 }
 
@@ -82,7 +83,7 @@ _sm__handle_search_key() {
             if state__is_current_list_empty; then
                 STATE_FOCUS_AREA="system"
             else
-                STATE_FOCUS_AREA="services"
+                STATE_FOCUS_AREA="list"
             fi
             ;;
         ESC)
@@ -101,7 +102,7 @@ _sm__handle_search_key() {
     esac
 }
 
-# The focus is always on the action bar while help is shown. [search] (2) is skipped there.
+# The focus is always on the action bar while help is shown. [search] is skipped there.
 _sm__handle_help_key() {
     case "$1" in
         q|Q)
@@ -109,7 +110,7 @@ _sm__handle_help_key() {
             ;;
         ESC|h|H)
             STATE_HELP_MODE=0
-            STATE_FOCUS_AREA="services"
+            STATE_FOCUS_AREA="list"
             ;;
         UP)    # _draw__help keeps the offset inside the list
             STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET - 1 ))
@@ -118,13 +119,13 @@ _sm__handle_help_key() {
             STATE_HELP_SCROLL_OFFSET=$(( STATE_HELP_SCROLL_OFFSET + 1 ))
             ;;
         LEFT)
-            if (( STATE_SYS_BTN > 0 )); then
-                STATE_SYS_BTN=$(( STATE_SYS_BTN == 3 ? 1 : STATE_SYS_BTN - 1 ))
+            if (( STATE_SYS_BTN > BTN_SERVICES )); then
+                STATE_SYS_BTN=$(( STATE_SYS_BTN == BTN_CLEAR ? BTN_SCRIPTS : STATE_SYS_BTN - 1 ))
             fi
             ;;
         RIGHT)
-            if (( STATE_SYS_BTN < 4 )); then
-                STATE_SYS_BTN=$(( STATE_SYS_BTN == 1 ? 3 : STATE_SYS_BTN + 1 ))
+            if (( STATE_SYS_BTN < BTN_HELP )); then
+                STATE_SYS_BTN=$(( STATE_SYS_BTN == BTN_SCRIPTS ? BTN_CLEAR : STATE_SYS_BTN + 1 ))
             fi
             ;;
         ENTER)
@@ -137,13 +138,11 @@ _sm__handle_help_key() {
 _sm__execute_enter_action() {
     if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
         case "$STATE_SYS_BTN" in
-            0) _sm__switch_view "services" ;;
-            1) _sm__switch_view "scripts" ;;
-            2) STATE_SEARCH_MODE=1 ;;
-            3)
-                modals__clear_config_logs
-                ;;
-            4) _sm__open_help_view ;;
+            "$BTN_SERVICES") _sm__switch_view "services" ;;
+            "$BTN_SCRIPTS") _sm__switch_view "scripts" ;;
+            "$BTN_SEARCH") STATE_SEARCH_MODE=1 ;;
+            "$BTN_CLEAR") modals__clear_config_logs ;;
+            "$BTN_HELP") _sm__open_help_view ;;
         esac
         return 0
     fi
@@ -157,7 +156,7 @@ _sm__execute_enter_action() {
     fi
 
     if (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
-        local svc="${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
+        local svc="${STATE_VISIBLE_SERVICES[$STATE_SERVICES_ROW]}"
         local u_state="${STATE_SVC_UNIT[$svc]:-unknown}"
 
         case "$STATE_SELECTED_BTN" in
@@ -189,7 +188,7 @@ _sm__handle_nav_key() {
         local -n row=STATE_SCRIPTS_ROW
         count=${#STATE_VISIBLE_SCRIPTS[@]}
     else
-        local -n row=STATE_SELECTED_ROW
+        local -n row=STATE_SERVICES_ROW
         count=${#STATE_VISIBLE_SERVICES[@]}
     fi
 
@@ -238,30 +237,30 @@ _sm__handle_nav_key() {
                 _sm__apply_search_filters
                 state__set_status "Status: Search filter cleared."
             elif (( count > 0 )); then
-                STATE_FOCUS_AREA="services"
+                STATE_FOCUS_AREA="list"
             fi
             ;;
         TAB)
-            if [[ "$STATE_FOCUS_AREA" == "services" ]]; then
+            if [[ "$STATE_FOCUS_AREA" == "list" ]]; then
                 STATE_FOCUS_AREA="system"
             elif (( count > 0 )); then
-                STATE_FOCUS_AREA="services"
+                STATE_FOCUS_AREA="list"
             fi
             ;;
         HOME)
             if (( count > 0 )); then
-                STATE_FOCUS_AREA="services"
+                STATE_FOCUS_AREA="list"
                 row=0
             fi
             ;;
         END)
             if (( count > 0 )); then
-                STATE_FOCUS_AREA="services"
+                STATE_FOCUS_AREA="list"
                 row=$(( count - 1 ))
             fi
             ;;
         UP)
-            if [[ "$STATE_FOCUS_AREA" == "services" ]]; then
+            if [[ "$STATE_FOCUS_AREA" == "list" ]]; then
                 if (( row > 0 )); then
                     row=$(( row - 1 ))
                 else
@@ -272,7 +271,7 @@ _sm__handle_nav_key() {
         DOWN)
             if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
                 if (( count > 0 )); then
-                    STATE_FOCUS_AREA="services"
+                    STATE_FOCUS_AREA="list"
                 fi
             elif (( row < count - 1 )); then
                 row=$(( row + 1 ))
@@ -283,7 +282,7 @@ _sm__handle_nav_key() {
             ;;
         LEFT)
             if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-                if (( STATE_SYS_BTN > 0 )); then
+                if (( STATE_SYS_BTN > BTN_SERVICES )); then
                     STATE_SYS_BTN=$(( STATE_SYS_BTN - 1 ))
                 fi
             elif (( STATE_SELECTED_BTN > 0 )); then
@@ -292,7 +291,7 @@ _sm__handle_nav_key() {
             ;;
         RIGHT)
             if [[ "$STATE_FOCUS_AREA" == "system" ]]; then
-                if (( STATE_SYS_BTN < 4 )); then
+                if (( STATE_SYS_BTN < BTN_HELP )); then
                     STATE_SYS_BTN=$(( STATE_SYS_BTN + 1 ))
                 fi
             elif (( STATE_SELECTED_BTN < 2 )); then
@@ -371,7 +370,7 @@ main() {
 
     while true; do
         # Do not allow losing focus from action bar when a list is empty
-        if [[ "$STATE_FOCUS_AREA" == "services" ]] && state__is_current_list_empty; then
+        if [[ "$STATE_FOCUS_AREA" == "list" ]] && state__is_current_list_empty; then
             _sm__focus_action_bar
         fi
 

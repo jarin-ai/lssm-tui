@@ -218,13 +218,14 @@ When invoked via `sudo`, default paths resolve against `SUDO_USER` (falling back
 │   ├── 00_cli.sh               # CLI flag parsing and --help output
 │   ├── 01_constants.sh         # ANSI colors, box-drawing constants, default paths
 │   ├── 02_state.sh             # Global state variables and pure-Bash utilities
-│   ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup, audit log
+│   ├── 03_terminal.sh          # Alternate screen, cooked-mode wrapper, cleanup
 │   ├── 04_data.sh              # Systemd loading, config persistence, filtering, metrics refresh
 │   ├── 05_ui_helpers.sh        # UTF-8 box frame rendering helpers
 │   ├── 06_modals.sh            # Confirmation, journalctl/status modals, systemctl execution
 │   ├── 07_draw.sh              # Main UI layout, lists, cheat sheet, info/hint/status bars
 │   ├── 08_input.sh             # Raw key reader and SIGWINCH resize handler
-│   └── 09_scripts.sh           # User script config management and execution
+│   ├── 09_scripts.sh           # User script config management and execution
+│   └── 10_audit.sh             # Audit log
 └── tests/
     └── run.sh                  # Self-check, no systemd needed
 ```

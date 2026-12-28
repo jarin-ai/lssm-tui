@@ -6,12 +6,12 @@
 declare -A _DATA_PINNED_MAP=()
 _DATA_CONFIG_COMMENTS=()
 
-# Populate STATE_SYSCTRL_SERVICES from systemctl list-unit-files.
+# Populate STATE_SYSTEMCTL_SERVICES from systemctl list-unit-files.
 # Inputs: none
-# Outputs: populates STATE_SYSCTRL_SERVICES
+# Outputs: populates STATE_SYSTEMCTL_SERVICES
 # Returns: 0, or 1 with an error status if systemctl failed
-_data__load_sysctrl_services() {
-    STATE_SYSCTRL_SERVICES=()
+_data__load_systemctl_services() {
+    STATE_SYSTEMCTL_SERVICES=()
     local units="" line="" unit_name=""
 
     if ! units=$(systemctl list-unit-files --type=service --state=enabled,disabled --no-legend --no-pager 2>&1); then
@@ -26,7 +26,7 @@ _data__load_sysctrl_services() {
         unit_name="${line%% *}"
         [[ "$unit_name" == ?*.service && "$unit_name" != *@* ]] || continue
         unit_name="${unit_name%.service}"
-        STATE_SYSCTRL_SERVICES+=("$unit_name")
+        STATE_SYSTEMCTL_SERVICES+=("$unit_name")
     done <<< "$units"
 }
 
@@ -74,11 +74,11 @@ _data__load_user_services() {
 
 # Load both systemd unit list and user pinned services config.
 # Inputs: none
-# Outputs: updates STATE_SYSCTRL_SERVICES and STATE_USER_SERVICES
+# Outputs: updates STATE_SYSTEMCTL_SERVICES and STATE_USER_SERVICES
 # Returns: 0, or 1 with an error status if a list could not be loaded
 data__load_services() {
     local rc=0
-    _data__load_sysctrl_services || rc=1
+    _data__load_systemctl_services || rc=1
     _data__load_user_services || rc=1
     return "$rc"
 }
@@ -163,11 +163,11 @@ data__remove_from_user_config() {
 
 # Build STATE_VISIBLE_SERVICES: matching pinned services first, then unpinned system services.
 # The cursor stays on the same service when its row changes (pin, unpin, search, reload).
-# Inputs: none (reads STATE_SEARCH_QUERY, STATE_USER_SERVICES, STATE_SYSCTRL_SERVICES, STATE_SVC_DESC)
-# Outputs: updates STATE_VISIBLE_SERVICES, STATE_PINNED_COUNT, STATE_SELECTED_ROW
+# Inputs: none (reads STATE_SEARCH_QUERY, STATE_USER_SERVICES, STATE_SYSTEMCTL_SERVICES, STATE_SVC_DESC)
+# Outputs: updates STATE_VISIBLE_SERVICES, STATE_PINNED_COUNT, STATE_SERVICES_ROW
 # Returns: 0
 data__filter_services() {
-    local selected="${STATE_VISIBLE_SERVICES[STATE_SELECTED_ROW]:-}"
+    local selected="${STATE_VISIBLE_SERVICES[STATE_SERVICES_ROW]:-}"
 
     # shellcheck disable=SC2034
     STATE_VISIBLE_SERVICES=()
@@ -183,13 +183,13 @@ data__filter_services() {
     done
 
     # --- System section (exclude pinned) ---
-    for s in "${STATE_SYSCTRL_SERVICES[@]+"${STATE_SYSCTRL_SERVICES[@]}"}"; do
+    for s in "${STATE_SYSTEMCTL_SERVICES[@]+"${STATE_SYSTEMCTL_SERVICES[@]}"}"; do
         data__is_pinned "$s" && continue
         state__matches_search "$s" "${STATE_SVC_DESC[$s]:-}" || continue
         STATE_VISIBLE_SERVICES+=("$s")
     done
 
-    util__keep_selection STATE_SELECTED_ROW STATE_VISIBLE_SERVICES "$selected"
+    util__keep_selection STATE_SERVICES_ROW STATE_VISIBLE_SERVICES "$selected"
 }
 
 # Format KiB as MB with one decimal place.
@@ -251,7 +251,7 @@ data__refresh() {
     local -a all_query=("${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}")
     local s=""
 
-    for s in "${STATE_SYSCTRL_SERVICES[@]+"${STATE_SYSCTRL_SERVICES[@]}"}"; do
+    for s in "${STATE_SYSTEMCTL_SERVICES[@]+"${STATE_SYSTEMCTL_SERVICES[@]}"}"; do
         data__is_pinned "$s" || all_query+=("$s")
     done
 

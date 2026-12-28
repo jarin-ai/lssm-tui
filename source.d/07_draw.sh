@@ -36,18 +36,18 @@ draw__get_hint_text() {
         return 0
     fi
 
-    if (( STATE_HELP_MODE == 1 && STATE_SYS_BTN == 4 )); then
+    if (( STATE_HELP_MODE == 1 && STATE_SYS_BTN == BTN_HELP )); then
         _dght_out="Press [ESC] or [h] to close help. [↑ / ↓] scroll."
         return 0
     fi
 
     if [[ "$STATE_FOCUS_AREA" == "system" ]] || (( STATE_HELP_MODE == 1 )); then
         case "$STATE_SYS_BTN" in
-            0) _dght_out="Press [Enter] to switch to services view." ;;
-            1) _dght_out="Press [Enter] to switch to user scripts view (or press 's')." ;;
-            2) _dght_out="Press [Enter] to enter Search Mode (or press 'f')." ;;
-            3) _dght_out="Press [Enter] to clear config & logs (or press 'c')." ;;
-            4) _dght_out="Press [Enter] to view keybinding cheat sheet (or press 'h')." ;;
+            "$BTN_SERVICES") _dght_out="Press [Enter] to switch to services view." ;;
+            "$BTN_SCRIPTS") _dght_out="Press [Enter] to switch to user scripts view (or press 's')." ;;
+            "$BTN_SEARCH") _dght_out="Press [Enter] to enter Search Mode (or press 'f')." ;;
+            "$BTN_CLEAR") _dght_out="Press [Enter] to clear config & logs (or press 'c')." ;;
+            "$BTN_HELP") _dght_out="Press [Enter] to view keybinding cheat sheet (or press 'h')." ;;
             *) _dght_out="" ;;
         esac
         return 0
@@ -67,7 +67,7 @@ draw__get_hint_text() {
         return 0
     fi
 
-    local _dght_svc="${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
+    local _dght_svc="${STATE_VISIBLE_SERVICES[$STATE_SERVICES_ROW]}"
     if data__is_pinned "$_dght_svc"; then
         _dght_out="[x] unpin service. [j] logs. [i] status. [d] info. [r] refresh."
     else
@@ -110,13 +110,13 @@ _draw__services_list() {
         has_separator=1
     fi
 
-    local selected_vrow=$STATE_SELECTED_ROW
-    if (( has_separator == 1 && STATE_SELECTED_ROW >= STATE_PINNED_COUNT )); then
+    local selected_vrow=$STATE_SERVICES_ROW
+    if (( has_separator == 1 && STATE_SERVICES_ROW >= STATE_PINNED_COUNT )); then
         selected_vrow=$(( selected_vrow + 1 ))
     fi
 
     local total_vrows=$(( total_visible + has_separator ))
-    util__scroll_to STATE_SCROLL_OFFSET "$selected_vrow" "$total_vrows" "$available_rows"
+    util__scroll_to STATE_SERVICES_SCROLL_OFFSET "$selected_vrow" "$total_vrows" "$available_rows"
 
     local vrow=0 service_idx=0 svc="" a_state="" u_state=""
     local btn1_label="" btn3_label="" pad_svc="" row=""
@@ -124,7 +124,7 @@ _draw__services_list() {
     local -a btn_styles=()
 
     for (( ; rendered < available_rows; rendered++ )); do
-        vrow=$(( STATE_SCROLL_OFFSET + rendered ))
+        vrow=$(( STATE_SERVICES_SCROLL_OFFSET + rendered ))
         if (( vrow >= total_vrows )); then
             ui__print_box_line ""
             continue
@@ -155,7 +155,7 @@ _draw__services_list() {
 
         col_svc="$COLOR_TEXT"
         is_row_active=0
-        if [[ "$STATE_FOCUS_AREA" == "services" ]] && (( service_idx == STATE_SELECTED_ROW )); then
+        if [[ "$STATE_FOCUS_AREA" == "list" ]] && (( service_idx == STATE_SERVICES_ROW )); then
             is_row_active=1
             col_svc="${COLOR_BOLD}${COLOR_TEXT}"
         fi
@@ -243,7 +243,7 @@ _draw__scripts_list() {
         col_name="$COLOR_TEXT"
         col_path="$COLOR_MUTED"
         col_btn="$COLOR_PRIMARY"
-        if [[ "$STATE_FOCUS_AREA" == "services" ]] && (( row_idx == STATE_SCRIPTS_ROW )); then
+        if [[ "$STATE_FOCUS_AREA" == "list" ]] && (( row_idx == STATE_SCRIPTS_ROW )); then
             col_name="${COLOR_BOLD}${COLOR_TEXT}"
             col_path="${COLOR_TEXT}"
             col_btn="$COLOR_HIGHLIGHT"
@@ -264,7 +264,7 @@ _draw__action_bar() {
         printf -v pad '%*s' "$(( max_query_len - ${#shown_query} ))" ""
         ui__print_box_row "  ${COLOR_ACCENT}Search: ${COLOR_RESET}${COLOR_BOLD}${COLOR_TEXT}${shown_query}${COLOR_PRIMARY}_${COLOR_RESET}${pad}"
     else
-        local -a labels=("[services]" "[scripts]" "[search]" "[clear]" "[help]")    # Order of STATE_SYS_BTN
+        local -a labels=("[services]" "[scripts]" "[search]" "[clear]" "[help]")    # Order of BTN_*
         local -a styles=()
         local i=0 plain="  Actions:" colored="  Actions:"
 
@@ -274,9 +274,9 @@ _draw__action_bar() {
         else
             styles=("$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT" "$COLOR_ACCENT")
             if [[ "$STATE_CURRENT_VIEW" == "scripts" ]]; then
-                styles[1]="${COLOR_BOLD}${COLOR_TEXT}"
+                styles[BTN_SCRIPTS]="${COLOR_BOLD}${COLOR_TEXT}"
             else
-                styles[0]="${COLOR_BOLD}${COLOR_TEXT}"
+                styles[BTN_SERVICES]="${COLOR_BOLD}${COLOR_TEXT}"
             fi
         fi
 
@@ -311,7 +311,7 @@ _draw__info_area() {
     else
         if (( ${#STATE_VISIBLE_SERVICES[@]} > 0 )); then
             # The list cuts names to 16 characters, so this line shows the full name.
-            local cur_svc="${STATE_VISIBLE_SERVICES[$STATE_SELECTED_ROW]}"
+            local cur_svc="${STATE_VISIBLE_SERVICES[$STATE_SERVICES_ROW]}"
             if (( STATE_INFO_MODE == 0 )); then
                 info_text="  ${cur_svc}: ${STATE_SVC_DESC[$cur_svc]:-No description available}"
             else
