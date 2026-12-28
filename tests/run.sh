@@ -387,6 +387,14 @@ check "end of input is reported" "end" "$eof"
 )
 
 (
+    begin
+    : > "$TMP/actions"
+    modals__execute_service_action --now restart > /dev/null
+    modals__show_status --now <<< "" > /dev/null
+    check "a service name is never taken as an option" $'restart -- --now\nstatus --no-pager -- --now' "$(cat "$TMP/actions")"
+)
+
+(
     # A crashed service that waits for its automatic restart is "activating".
     ACTIVE=activating
     begin
@@ -576,7 +584,7 @@ check "end of input is reported" "end" "$eof"
         sleep 0.2
         printf 'q'
     } | run_app
-    check "keys pressed during an action do not repeat it" "restart alpha" "$(cat "$TMP/actions")"
+    check "keys pressed during an action do not repeat it" "restart -- alpha" "$(cat "$TMP/actions")"
 )
 
 (
@@ -610,7 +618,7 @@ check "end of input is reported" "end" "$eof"
         printf 'q'
     } | run_app
     check "an interrupted action is logged" "1" "$(grep -c 'ACTION="restart".*RESULT="FAILURE"' "$LOG_FILE")"
-    check "Ctrl+C in a confirmation cancels the action" "restart alpha" "$(cat "$TMP/actions")"
+    check "Ctrl+C in a confirmation cancels the action" "restart -- alpha" "$(cat "$TMP/actions")"
 )
 
 (

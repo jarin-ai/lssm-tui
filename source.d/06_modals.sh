@@ -56,7 +56,7 @@ modals__show_logs() {
 # Returns: 0
 modals__show_status() {
     term__with_cooked_terminal _modals__do_view "Systemctl Status Inspection: $1" \
-        systemctl status "$1" --no-pager
+        systemctl status --no-pager -- "$1"
 }
 
 # Only the command output is captured here, not the whole cooked-terminal call:
@@ -68,13 +68,13 @@ _modals__do_systemctl_action() {
 
     printf '  Running: systemctl %s %s\n\n' "$action" "$svc"
     if (( EUID == 0 )); then
-        _mdsa_output=$(systemctl "$action" "$svc" 2>&1)
+        _mdsa_output=$(systemctl "$action" -- "$svc" 2>&1)
     else
-        _mdsa_output=$(sudo systemctl "$action" "$svc" 2>&1)
+        _mdsa_output=$(sudo systemctl "$action" -- "$svc" 2>&1)
     fi || return $?
 
     # systemctl enable returns 0 also when the service has no install settings and nothing changed
-    if [[ "$action" == "enable" && "$(systemctl is-enabled "$svc" 2>/dev/null)" == "static" ]]; then
+    if [[ "$action" == "enable" && "$(systemctl is-enabled -- "$svc" 2>/dev/null)" == "static" ]]; then
         _mdsa_output="'${svc}' has no install settings, so it cannot be enabled."
         return 1
     fi
