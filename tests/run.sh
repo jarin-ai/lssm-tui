@@ -418,6 +418,20 @@ check "end of input is reported" "end" "$eof"
 # --- Drawing ---
 (
     begin
+    data__add_to_user_config alpha
+    draw__ui > "$TMP/screen"
+    check "a successful change is green" "1" "$(grep -cF "${COLOR_SUCCESS}  Status: 'alpha' pinned" "$TMP/screen")"
+    data__remove_from_user_config Error-reporter
+    draw__ui > "$TMP/screen"
+    check "a name in a message does not change its color" "1" "$(grep -cF "${COLOR_PRIMARY}  Status: 'Error-reporter' is not pinned" "$TMP/screen")"
+    _data__load_sysctrl_services() { state__set_status "Status: Error: broken" error; return 1; }
+    data__load_services || true
+    draw__ui > "$TMP/screen"
+    check "an error is red" "1" "$(grep -cF "${COLOR_ERROR}${COLOR_BOLD}  Status: Error" "$TMP/screen")"
+)
+
+(
+    begin
     for n in {01..30}; do
         STATE_SCRIPTS_NAMES+=("job$n")
         STATE_SCRIPTS_PATHS+=("/opt/$n.sh")

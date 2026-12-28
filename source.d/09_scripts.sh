@@ -21,7 +21,7 @@ scripts__load() {
     fi
     if [[ ! -r "$SCRIPTS_CONFIG_FILE" ]]; then
         scripts__filter
-        state__set_status "Status: Error: Cannot read ${SCRIPTS_CONFIG_FILE}"
+        state__set_status "Status: Error: Cannot read ${SCRIPTS_CONFIG_FILE}" error
         return 1
     fi
 
@@ -95,7 +95,7 @@ _scripts__save() {
     done
     util__write_lines "$SCRIPTS_CONFIG_FILE" "${lines[@]+"${lines[@]}"}" || {
         scripts__load || true
-        state__set_status "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}"
+        state__set_status "Status: Error: Cannot write ${SCRIPTS_CONFIG_FILE}" error
         return 1
     }
     util__give_to_user "$SCRIPTS_CONFIG_FILE"
@@ -111,7 +111,7 @@ scripts__add_to_config() {
 
     # The file format is name=path, so these names would not load back.
     if [[ "$name" == *=* || "$name" == \#* || "$name" =~ :[[:space:]]*[/~] ]]; then
-        state__set_status "Status: Error: A script name must not contain '=' or ':/' or start with '#'"
+        state__set_status "Status: Error: A script name must not contain '=' or ':/' or start with '#'" error
         return 0
     fi
 
@@ -134,10 +134,10 @@ scripts__add_to_config() {
     scripts__filter
 
     if (( found == 1 )); then
-        state__set_status "Status: Updated script '${name}' in config."
+        state__set_status "Status: Updated script '${name}' in config." ok
         audit__log "UPDATE_SCRIPT_CONFIG" "$name" "SUCCESS" "Updated path to ${path}"
     else
-        state__set_status "Status: Added script '${name}' to config."
+        state__set_status "Status: Added script '${name}' to config." ok
         audit__log "ADD_SCRIPT_CONFIG" "$name" "SUCCESS" "Added with path ${path}"
     fi
 }
@@ -173,7 +173,7 @@ scripts__remove_from_config() {
     _scripts__save || return 0
     scripts__filter
 
-    state__set_status "Status: Removed script '${target}' from config."
+    state__set_status "Status: Removed script '${target}' from config." ok
     audit__log "REMOVE_SCRIPT_CONFIG" "$target" "SUCCESS" "Removed from config"
 }
 

@@ -384,11 +384,10 @@ draw__ui() {
 
     # 6. Status Bar
     local col_status="$COLOR_PRIMARY"
-    if [[ "$STATE_CURRENT_STATUS" == *Success* || "$STATE_CURRENT_STATUS" == *Added* || "$STATE_CURRENT_STATUS" == *Pinned* ]]; then
-        col_status="$COLOR_SUCCESS"
-    elif [[ "$STATE_CURRENT_STATUS" == *Error* || "$STATE_CURRENT_STATUS" == *Failed* ]]; then
-        col_status="${COLOR_ERROR}${COLOR_BOLD}"
-    fi
+    case "$STATE_STATUS_LEVEL" in
+        ok) col_status="$COLOR_SUCCESS" ;;
+        error) col_status="${COLOR_ERROR}${COLOR_BOLD}" ;;
+    esac
     ui__print_box_line "  ${STATE_CURRENT_STATUS}" "$col_status"
 
     ui__print_box_bottom

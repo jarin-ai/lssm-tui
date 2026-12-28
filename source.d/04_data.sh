@@ -17,7 +17,7 @@ _data__load_sysctrl_services() {
     if ! units=$(systemctl list-unit-files --type=service --state=enabled,disabled --no-legend --no-pager 2>&1); then
         units="${units%%$'\n'*}"
         # Bash puts the script and line number before "systemctl: command not found"
-        state__set_status "Status: Error: Cannot list services: ${units/#*: systemctl: /systemctl: }"
+        state__set_status "Status: Error: Cannot list services: ${units/#*: systemctl: /systemctl: }" error
         return 1
     fi
 
@@ -52,7 +52,7 @@ _data__load_user_services() {
         return 0
     fi
     if [[ ! -r "$CONFIG_FILE" ]]; then
-        state__set_status "Status: Error: Cannot read ${CONFIG_FILE}"
+        state__set_status "Status: Error: Cannot read ${CONFIG_FILE}" error
         return 1
     fi
 
@@ -91,7 +91,7 @@ _data__save_user_config() {
     util__write_lines "$CONFIG_FILE" "${_DATA_CONFIG_COMMENTS[@]+"${_DATA_CONFIG_COMMENTS[@]}"}" \
         "${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}" || {
         _data__load_user_services || true
-        state__set_status "Status: Error: Cannot write ${CONFIG_FILE}"
+        state__set_status "Status: Error: Cannot write ${CONFIG_FILE}" error
         return 1
     }
     util__give_to_user "$CONFIG_FILE"
@@ -131,7 +131,7 @@ data__add_to_user_config() {
     _DATA_PINNED_MAP["$svc"]=1
     _data__save_user_config || return 0
     audit__log "ADD_CONFIG" "$svc" "SUCCESS" "Pinned '${svc}'"
-    state__set_status "Status: '${svc}' pinned to top."
+    state__set_status "Status: '${svc}' pinned to top." ok
 }
 
 # Unpin a service from user config.
@@ -158,7 +158,7 @@ data__remove_from_user_config() {
     unset '_DATA_PINNED_MAP[$svc]'
     _data__save_user_config || return 0
     audit__log "REMOVE_CONFIG" "$svc" "SUCCESS" "Unpinned '${svc}'"
-    state__set_status "Status: '${svc}' unpinned."
+    state__set_status "Status: '${svc}' unpinned." ok
 }
 
 # Build STATE_VISIBLE_SERVICES: matching pinned services first, then unpinned system services.

@@ -104,7 +104,7 @@ modals__execute_service_action() {
         if [[ "$action" == "stop" ]]; then
             past_part="stopped"
         fi
-        state__set_status "Status: Success: '${svc}' ${past_part}."
+        state__set_status "Status: Success: '${svc}' ${past_part}." ok
         audit__log "$action" "$svc" "SUCCESS" "Executed ${action} on ${svc}"
     else
         if (( ret_code == 130 )); then
@@ -114,7 +114,7 @@ modals__execute_service_action() {
             err_out="${err_out#*$'\n'}"
         done
         local first_err="${err_out%%$'\n'*}"
-        state__set_status "Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}"
+        state__set_status "Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}" error
         audit__log "$action" "$svc" "FAILURE" "${first_err:-exit code $ret_code}"
     fi
 
@@ -151,10 +151,10 @@ modals__clear_config_logs() {
     data__refresh
 
     if [[ -n "$failed" ]]; then
-        state__set_status "Status: Error: Cannot delete ${failed}"
+        state__set_status "Status: Error: Cannot delete ${failed}" error
         audit__log "CLEAR" "CONFIG_AND_LOGS" "FAILURE" "Cannot delete ${failed}"
         return 0
     fi
-    state__set_status "Status: ${what} deleted."
+    state__set_status "Status: ${what} deleted." ok
     audit__log "CLEAR" "CONFIG_AND_LOGS" "SUCCESS" "Deleted config and logs"
 }

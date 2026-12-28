@@ -35,6 +35,7 @@ STATE_HELP_SCROLL_OFFSET=0       # Scrolling offset for keybinding cheat sheet
 STATE_SEARCH_MODE=0              # 0: Idle, 1: Active query typing
 STATE_SEARCH_QUERY=""            # Current search string
 STATE_CURRENT_STATUS="Status: Ready."
+STATE_STATUS_LEVEL="info"        # "info", "ok" or "error", sets the color of the status
 
 # --- Terminal Dimensions ---
 STATE_TERM_LINES=24
@@ -167,11 +168,12 @@ util__scroll_to() {
 }
 
 # Set the bottom status bar message.
-# Inputs: $1=status text
-# Outputs: updates STATE_CURRENT_STATUS
+# Inputs: $1=status text, $2=level: info, ok or error (optional, defaults to info)
+# Outputs: updates STATE_CURRENT_STATUS and STATE_STATUS_LEVEL
 # Returns: 0
 state__set_status() {
     STATE_CURRENT_STATUS="$1"
+    STATE_STATUS_LEVEL="${2:-info}"
 }
 
 # Return 0 if the frame does not fit into the terminal, 1 otherwise.
