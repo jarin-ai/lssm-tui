@@ -63,7 +63,7 @@ draw__get_hint_text() {
     fi
 
     if (( ${#STATE_VISIBLE_SERVICES[@]} == 0 )); then
-        _dght_out="No matching services. Press [ESC] to clear search filter."
+        _dght_out="[r] refresh. [ESC] clear search filter. [p] action bar."
         return 0
     fi
 
@@ -97,7 +97,11 @@ _draw__services_list() {
 
     local total_visible=${#STATE_VISIBLE_SERVICES[@]}
     if (( total_visible == 0 )); then
-        ui__print_box_line "  (No services match search filter)" "$COLOR_MUTED"
+        if [[ -n "$STATE_SEARCH_QUERY" ]]; then
+            ui__print_box_line "  (No services match search filter)" "$COLOR_MUTED"
+        else
+            ui__print_box_line "  (No services found)" "$COLOR_MUTED"
+        fi
         rendered=1
     fi
 

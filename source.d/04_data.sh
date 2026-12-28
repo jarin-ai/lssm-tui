@@ -9,20 +9,25 @@ _DATA_CONFIG_COMMENTS=()
 # Populate STATE_SYSCTRL_SERVICES from systemctl list-unit-files.
 # Inputs: none
 # Outputs: populates STATE_SYSCTRL_SERVICES
-# Returns: 0
+# Returns: 0, or 1 with an error status if systemctl failed
 _data__load_sysctrl_services() {
     STATE_SYSCTRL_SERVICES=()
-    local line="" unit_name=""
+    local units="" line="" unit_name=""
+
+    if ! units=$(systemctl list-unit-files --type=service --state=enabled,disabled --no-legend --no-pager 2>&1); then
+        units="${units%%$'\n'*}"
+        # Bash puts the script and line number before "systemctl: command not found"
+        state__set_status "Status: Error: Cannot list services: ${units/#*: systemctl: /systemctl: }"
+        return 1
+    fi
 
     while IFS= read -r line || [[ -n "$line" ]]; do
         line="${line%$'\r'}"
-        [[ -z "$line" ]] && continue
         unit_name="${line%% *}"
-        [[ "$unit_name" == *@* ]] && continue
+        [[ "$unit_name" == ?*.service && "$unit_name" != *@* ]] || continue
         unit_name="${unit_name%.service}"
-        [[ -z "$unit_name" ]] && continue
         STATE_SYSCTRL_SERVICES+=("$unit_name")
-    done < <(systemctl list-unit-files --type=service --state=enabled,disabled --no-legend --no-pager 2>/dev/null || true)
+    done <<< "$units"
 }
 
 # Sort STATE_USER_SERVICES in place in alphabetic order (case-insensitive with exact tie-break).
@@ -72,8 +77,10 @@ _data__load_user_services() {
 # Outputs: updates STATE_SYSCTRL_SERVICES and STATE_USER_SERVICES
 # Returns: 0, or 1 with an error status if a list could not be loaded
 data__load_services() {
-    _data__load_sysctrl_services
-    _data__load_user_services
+    local rc=0
+    _data__load_sysctrl_services || rc=1
+    _data__load_user_services || rc=1
+    return "$rc"
 }
 
 # Persist STATE_USER_SERVICES to CONFIG_FILE, with the comments of the loaded file on top.

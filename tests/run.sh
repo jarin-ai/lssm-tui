@@ -16,6 +16,7 @@ export UNITS="alpha beta gamma delta"
 export MEMORY="[not set]"  # MemoryCurrent of every service
 export ACTIVE=active       # ActiveState of every service
 export STARTUP=enabled      # Answer of is-enabled for every service
+export LIST_ERROR=""        # When set, listing the services fails with this text
 export ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
@@ -26,6 +27,7 @@ systemctl() {
     case "$1" in
         list-unit-files)
             [[ ! -e "$TMP/stty" ]] || stty -a < /dev/tty >> "$TMP/stty"
+            [[ -z "$LIST_ERROR" ]] || { printf '%s\n' "$LIST_ERROR" >&2; return 1; }
             # shellcheck disable=SC2086  # one line per name
             printf '%s.service enabled enabled\n' $UNITS
             ;;
@@ -306,6 +308,19 @@ check "end of input is reported" "end" "$eof"
     MEMORY=1310720000
     data__refresh
     check "memory is that of the whole service" "1250.0" "${STATE_MEM_USAGE[alpha]}"
+)
+
+(
+    begin
+    LIST_ERROR="System has not been booted with systemd."
+    _sm__handle_nav_key r
+    check "a failure to list the services is reported" "Status: Error: Cannot list services: System has not been booted with systemd." "$STATE_CURRENT_STATUS"
+    check "an empty list without a filter does not mention one" "1" "$(draw__ui | grep -c '(No services found)')"
+    STATE_SEARCH_QUERY="x"
+    check "an empty list with a filter mentions it" "1" "$(draw__ui | grep -c '(No services match search filter)')"
+    LIST_ERROR="./source.d/04_data.sh: line 1: systemctl: command not found"
+    data__load_services || true
+    check "a missing systemctl is reported" "Status: Error: Cannot list services: systemctl: command not found" "$STATE_CURRENT_STATUS"
 )
 
 # --- Service actions ---
