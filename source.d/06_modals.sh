@@ -119,7 +119,8 @@ modals__execute_service_action() {
         while [[ "$err_out" == Warning:*$'\n'* ]]; do
             err_out="${err_out#*$'\n'}"
         done
-        local first_err="${err_out%%$'\n'*}"
+        local first_err=""
+        util__first_error first_err "$err_out"
         status="Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}"
         level=error
         audit__log "$action" "$svc" "FAILURE" "${first_err:-exit code $ret_code}"

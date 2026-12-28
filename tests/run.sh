@@ -444,6 +444,9 @@ fi
     ACTION_ERROR=$'Warning: The unit file changed on disk.\nJob for alpha.service failed.'
     modals__execute_service_action alpha start > /dev/null
     check "a warning does not hide the reason" "Status: Error: Job for alpha.service failed." "$STATE_CURRENT_STATUS"
+    ACTION_ERROR="/opt/lssm-tui/source.d/06_modals.sh: line 73: sudo: command not found"
+    modals__execute_service_action alpha start > /dev/null
+    check "a missing sudo is reported" "Status: Error: sudo: command not found" "$STATE_CURRENT_STATUS"
 )
 
 (

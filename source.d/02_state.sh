@@ -84,6 +84,18 @@ util__pad() {
     printf -v _up_out '%s%*s' "$_up_text" "$(( $3 - ${#_up_text} ))" ""
 }
 
+# Take the first line of an error text, without the script and line number that Bash puts
+# before "sudo: command not found".
+# Inputs: $1=nameref to output string, $2=error text of systemctl or sudo
+# Outputs: sets referenced variable
+# Returns: 0
+util__first_error() {
+    local -n _ufe_out="$1"
+    _ufe_out="${2%%$'\n'*}"
+    _ufe_out="${_ufe_out/#*: sudo: /sudo: }"
+    _ufe_out="${_ufe_out/#*: systemctl: /systemctl: }"
+}
+
 # Replace a file with the given lines, creating its folder if needed. The new content is
 # written next to the file and then renamed, so a failed write leaves the old file intact.
 # Inputs: $1=file path, $2...=lines

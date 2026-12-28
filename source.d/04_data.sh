@@ -25,12 +25,11 @@ _data__is_valid_name() {
 # Returns: 0, or 1 with an error status if systemctl failed
 _data__load_systemctl_services() {
     STATE_SYSTEMCTL_SERVICES=()
-    local units="" line="" unit_name=""
+    local units="" line="" unit_name="" reason=""
 
     if ! units=$(systemctl list-unit-files --type=service --state=enabled,disabled --no-legend --no-pager 2>&1); then
-        units="${units%%$'\n'*}"
-        # Bash puts the script and line number before "systemctl: command not found"
-        state__set_status "Status: Error: Cannot list services: ${units/#*: systemctl: /systemctl: }" error
+        util__first_error reason "$units"
+        state__set_status "Status: Error: Cannot list services: ${reason}" error
         return 1
     fi
 
@@ -293,12 +292,12 @@ data__refresh() {
 
     if (( ${#all_query[@]} > 0 )); then
         local -A block_props=()
-        local props="" line="" k="" v=""
+        local props="" reason="" line="" k="" v=""
 
         if ! props=$(systemctl show --property=Id,Names,LoadState,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
             -- "${all_query[@]}" 2>&1); then
-            line="${props%%$'\n'*}"
-            state__set_status "Status: Error: Cannot read the state of services: ${line/#*: systemctl: /systemctl: }" error
+            util__first_error reason "$props"
+            state__set_status "Status: Error: Cannot read the state of services: ${reason}" error
             rc=1
         fi
 
