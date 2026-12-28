@@ -322,6 +322,9 @@ check "end of input is reported" "end" "$eof"
     ACTION_ERROR="Unit alpha.service is masked."
     modals__execute_service_action alpha start > /dev/null
     check "failed action shows the reason" "Status: Error: Unit alpha.service is masked." "$STATE_CURRENT_STATUS"
+    ACTION_ERROR=$'Warning: The unit file changed on disk.\nJob for alpha.service failed.'
+    modals__execute_service_action alpha start > /dev/null
+    check "a warning does not hide the reason" "Status: Error: Job for alpha.service failed." "$STATE_CURRENT_STATUS"
 )
 
 (

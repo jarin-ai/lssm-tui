@@ -110,6 +110,9 @@ modals__execute_service_action() {
         if (( ret_code == 130 )); then
             err_out="Interrupted. Systemd may still finish the ${action} of '${svc}'."
         fi
+        while [[ "$err_out" == Warning:*$'\n'* ]]; do
+            err_out="${err_out#*$'\n'}"
+        done
         local first_err="${err_out%%$'\n'*}"
         state__set_status "Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}"
         audit__log "$action" "$svc" "FAILURE" "${first_err:-exit code $ret_code}"
