@@ -269,8 +269,9 @@ _data__commit_unit_block() {
 # Query batched systemd unit properties and process metrics (CPU/RSS) for all services.
 # Inputs: none
 # Outputs: updates STATE_SVC_* and STATE_CPU_USAGE / STATE_MEM_USAGE, then calls data__filter_services
-# Returns: 0
+# Returns: 0, or 1 with an error status if systemctl failed
 data__refresh() {
+    local rc=0
     local -a all_query=("${STATE_USER_SERVICES[@]+"${STATE_USER_SERVICES[@]}"}")
     local s=""
 
@@ -292,7 +293,14 @@ data__refresh() {
 
     if (( ${#all_query[@]} > 0 )); then
         local -A block_props=()
-        local line="" k="" v=""
+        local props="" line="" k="" v=""
+
+        if ! props=$(systemctl show --property=Id,Names,LoadState,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
+            -- "${all_query[@]}" 2>&1); then
+            line="${props%%$'\n'*}"
+            state__set_status "Status: Error: Cannot read the state of services: ${line/#*: systemctl: /systemctl: }" error
+            rc=1
+        fi
 
         while IFS= read -r line || [[ -n "$line" ]]; do
             line="${line%$'\r'}"
@@ -300,15 +308,14 @@ data__refresh() {
                 _data__commit_unit_block block_props
                 continue
             fi
-            if [[ "$line" == *"="* ]]; then
+            if [[ "$line" == ?*=* ]]; then
                 k="${line%%=*}"
                 v="${line#*=}"
                 # Passed by nameref to _data__commit_unit_block
                 # shellcheck disable=SC2034
                 block_props["$k"]="$v"
             fi
-        done < <(systemctl show --property=Id,Names,LoadState,ActiveState,UnitFileState,Description,MainPID,MemoryCurrent \
-            -- "${all_query[@]}" 2>/dev/null || true)
+        done <<< "$props"
         _data__commit_unit_block block_props
 
         local pid_list="" pid="" cpu="" rss=""
@@ -341,4 +348,5 @@ data__refresh() {
     fi
 
     data__filter_services
+    return "$rc"
 }

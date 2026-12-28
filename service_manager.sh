@@ -62,8 +62,9 @@ _sm__switch_view() {
         fi
     else
         STATE_CURRENT_VIEW="services"
-        data__refresh
-        state__set_status "Status: Services view active. Systemd cache refreshed."
+        if data__refresh; then
+            state__set_status "Status: Services view active. Systemd cache refreshed."
+        fi
     fi
 }
 
@@ -211,10 +212,12 @@ _sm__handle_nav_key() {
                     state__set_status "Status: Scripts configuration refreshed."
                 fi
             else
-                if data__load_services; then
+                local rc=0
+                data__load_services || rc=1
+                data__refresh || rc=1
+                if (( rc == 0 )); then
                     state__set_status "Status: Systemd cache and process metrics refreshed."
                 fi
-                data__refresh
             fi
             ;;
         j|J)
@@ -360,7 +363,7 @@ main() {
     # A list that cannot be loaded leaves its error in the status bar
     data__load_services || true
     scripts__load || true
-    data__refresh
+    data__refresh || true
 
     # Enter alternate screen buffer and configure raw terminal only after
     # CLI parsing and pre-flight checks pass, right before the TUI loop.

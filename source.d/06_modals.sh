@@ -96,7 +96,7 @@ modals__execute_service_action() {
     fi
 
     local err_out=""
-    local ret_code=0
+    local ret_code=0 status="" level=""
     term__with_cooked_terminal _modals__do_systemctl_action "$action" "$svc" err_out || ret_code=$?
 
     if (( ret_code == 0 )); then
@@ -104,7 +104,8 @@ modals__execute_service_action() {
         if [[ "$action" == "stop" ]]; then
             past_part="stopped"
         fi
-        state__set_status "Status: Success: '${svc}' ${past_part}." ok
+        status="Status: Success: '${svc}' ${past_part}."
+        level=ok
         audit__log "$action" "$svc" "SUCCESS" "Executed ${action} on ${svc}"
     else
         if (( ret_code == 130 )); then
@@ -114,11 +115,14 @@ modals__execute_service_action() {
             err_out="${err_out#*$'\n'}"
         done
         local first_err="${err_out%%$'\n'*}"
-        state__set_status "Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}" error
+        status="Status: Error: ${first_err:-Failed to ${action} '${svc}' (exit code ${ret_code})}"
+        level=error
         audit__log "$action" "$svc" "FAILURE" "${first_err:-exit code $ret_code}"
     fi
 
-    data__refresh
+    # The result of the action matters more than an error of the refresh
+    data__refresh || true
+    state__set_status "$status" "$level"
 }
 
 # Prompt user and delete config/log files, then reload the lists.
@@ -148,7 +152,7 @@ modals__clear_config_logs() {
 
     data__load_services || true
     scripts__load || true
-    data__refresh
+    data__refresh || true
 
     if [[ -n "$failed" ]]; then
         state__set_status "Status: Error: Cannot delete ${failed}" error

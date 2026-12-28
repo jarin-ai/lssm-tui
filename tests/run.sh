@@ -17,6 +17,7 @@ export MEMORY="[not set]"  # MemoryCurrent of every service
 export ACTIVE=active       # ActiveState of every service
 export STARTUP=enabled      # Answer of is-enabled for every service
 export LIST_ERROR=""        # When set, listing the services fails with this text
+export SHOW_ERROR=""        # When set, reading the state of the services fails with this text
 export ACTION_ERROR=""     # When set, every service action fails with this text
 
 getent() { printf 'u:x:1000:1000::%s:/bin/bash\n' "$TMP"; }
@@ -32,6 +33,7 @@ systemctl() {
             printf '%s.service enabled enabled\n' $UNITS
             ;;
         show)
+            [[ -z "$SHOW_ERROR" ]] || { printf '%s\n' "$SHOW_ERROR" >&2; return 1; }
             shift
             for arg in "$@"; do
                 if (( options == 1 )); then
@@ -376,6 +378,23 @@ check "end of input is reported" "end" "$eof"
     LIST_ERROR="./source.d/04_data.sh: line 1: systemctl: command not found"
     data__load_services || true
     check "a missing systemctl is reported" "Status: Error: Cannot list services: systemctl: command not found" "$STATE_CURRENT_STATUS"
+)
+
+(
+    begin
+    SHOW_ERROR="Failed to connect to bus"
+    expected="Status: Error: Cannot read the state of services: Failed to connect to bus"
+    _sm__handle_nav_key r
+    check "a failed refresh is reported" "$expected" "$STATE_CURRENT_STATUS"
+    state__set_status ""
+    _sm__switch_view services
+    check "a failed refresh is reported when the view changes" "$expected" "$STATE_CURRENT_STATUS"
+    modals__execute_service_action alpha restart > /dev/null
+    check "a failed refresh does not hide the result of an action" "Status: Success: 'alpha' restarted." "$STATE_CURRENT_STATUS"
+    printf 'delta\n' > "$CONFIG_FILE"
+    LIST_ERROR="$SHOW_ERROR"
+    _sm__handle_nav_key r
+    check "and the pinned services stay in the list" "delta" "${STATE_VISIBLE_SERVICES[*]}"
 )
 
 # --- Service actions ---
